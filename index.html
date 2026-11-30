@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Expense Planner — จัดการรายจ่ายประจำเดือน & แจ้งเตือน LINE OA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f4f7f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-color: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+      --line-green: #06c755;
+    }
+
+    html.dark {
+      --bg-page: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #182235;
+      --border-color: #243045;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Prompt', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-color);
+    }
+
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-color);
+    }
+
+    .text-muted { color: var(--text-muted); }
+    .accent-bg { background-color: var(--accent); color: #fff; }
+    .accent-bg:hover { background-color: var(--accent-hover); }
+    .accent-text { color: var(--accent); }
+    .accent-soft { background-color: var(--accent-soft); color: var(--accent); }
+
+    .pro-input {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pro-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .font-mono-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .line-chat-bg {
+      background: linear-gradient(180deg, #7494c0 0%, #84a5cf 100%);
+    }
+    html.dark .line-chat-bg {
+      background: linear-gradient(180deg, #1d2d44 0%, #243652 100%);
+    }
+
+    .line-bubble {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      border-top-left-radius: 4px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+    }
+    html.dark .line-bubble {
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+    }
+
+    .tab-btn.active {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .schedule-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .schedule-card:hover {
+      transform: translateY(-1px);
+    }
+    .schedule-card.selected {
+      border-color: var(--line-green);
+      box-shadow: 0 0 0 2px rgba(6, 199, 85, 0.22);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-dot { animation: pulseDot 1.8s infinite; }
+
+    .toast-enter {
+      animation: toastSlideIn 0.22s ease forwards;
+    }
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-30 surface border-b backdrop-blur-md bg-opacity-90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">My Expense Planner</h1>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#06C755]/15 text-[#059669] dark:text-[#4ade80]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#06C755] pulse-dot"></span>
+              LINE OA Alert
+            </span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-muted mt-0.5 flex-wrap">
+            <span id="syncStatusPill" class="inline-flex items-center gap-1.5 font-medium">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              โหมดในเครื่อง (ยังไม่เชื่อม Web App URL)
+            </span>
+            <span class="opacity-40">•</span>
+            <span id="lastSyncText">อัปเดตข้อมูลชีต: 2026-11-30</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Month Picker -->
+        <div class="inline-flex items-center surface-subtle border rounded-xl px-2.5 py-1.5 gap-1.5">
+          <span class="text-xs text-muted">เดือน:</span>
+          <select id="monthSelect" onchange="handleMonthChange(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold outline-none cursor-pointer"></select>
+          <button type="button" onclick="openAddMonthPrompt()" title="เพิ่มเดือนใหม่" class="text-xs font-bold accent-text hover:opacity-75 px-1 cursor-pointer">+</button>
+        </div>
+
+        <button type="button" onclick="toggleTheme()" id="btnTheme" title="สลับโหมดสว่าง/มืด"
+          class="surface border hover:opacity-85 p-2 rounded-xl text-xs cursor-pointer">
+          🌙
+        </button>
+
+        <button type="button" onclick="syncFromCloud(true)" id="btnCloudSync" title="โหลดข้อมูลล่าสุดจาก Google Sheets"
+          class="surface border hover:opacity-90 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">ซิงก์ชีต</span>
+        </button>
+
+        <button type="button" onclick="openSettingsModal()" id="btnOpenSettings"
+          class="surface border hover:opacity-90 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer relative">
+          <span>⚙️</span>
+          <span class="hidden md:inline">ชีต / LINE OA</span>
+          <span id="setupAttentionDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+        </button>
+
+        <button type="button" onclick="openItemModal()"
+          class="accent-bg inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>เพิ่มรายการ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
+
+    <!-- Executive KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- Total Due -->
+      <div class="surface border rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-muted">ยอดต้องจ่ายเดือนนี้</span>
+          <span class="w-7 h-7 rounded-lg bg-slate-500/10 text-slate-600 dark:text-slate-300 flex items-center justify-center text-sm">💳</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiDueTotal" class="text-xl sm:text-2xl font-bold font-mono-num">0</span>
+          <span class="text-xs text-muted">บาท</span>
+        </div>
+        <p id="kpiBudgetSub" class="text-[11px] text-muted mt-1 font-mono-num">งบตั้งต้น: 0 บาท</p>
+      </div>
+
+      <!-- Paid -->
+      <div class="surface border rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-muted">จ่ายแล้วเดือนนี้</span>
+          <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm">✅</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiPaidTotal" class="text-xl sm:text-2xl font-bold font-mono-num text-emerald-600 dark:text-emerald-400">0</span>
+          <span class="text-xs text-muted">บาท</span>
+        </div>
+        <div class="mt-2">
+          <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div id="kpiPaidBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p id="kpiPaidSub" class="text-[11px] text-muted mt-1 font-mono-num">0 / 0 รายการ (0%)</p>
+        </div>
+      </div>
+
+      <!-- Unpaid -->
+      <div class="surface border rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-muted">ค้างจ่ายเดือนนี้</span>
+          <span class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-500 flex items-center justify-center text-sm">⏳</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiUnpaidTotal" class="text-xl sm:text-2xl font-bold font-mono-num text-rose-600 dark:text-rose-400">0</span>
+          <span class="text-xs text-muted">บาท</span>
+        </div>
+        <p id="kpiUnpaidSub" class="text-[11px] text-muted mt-1">เหลือ 0 รายการที่ต้องชำระ</p>
+      </div>
+
+      <!-- Next LINE Reminder -->
+      <div class="surface border rounded-2xl p-4 shadow-sm relative overflow-hidden">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-muted">รอบแจ้งเตือน LINE ถัดไป</span>
+          <span class="w-7 h-7 rounded-lg bg-[#06C755]/15 text-[#06C755] flex items-center justify-center text-sm">🔔</span>
+        </div>
+        <div class="mt-2">
+          <div id="kpiNextAlertTitle" class="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 truncate">-</div>
+          <p id="kpiNextAlertSub" class="text-[11px] text-muted mt-1 truncate">08:00 น. และเตือนซ้ำ 18:00 น.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LINE NOTIFICATION SCHEDULE & LIVE PREVIEW ==================== -->
+    <section class="surface border rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#06C755] text-white text-xs font-bold">L</span>
+            ปฏิทินแจ้งเตือนจ่ายรายเดือนผ่าน LINE OA
+          </h2>
+          <p id="lineScheduleSummaryText" class="text-xs text-muted mt-0.5">
+            แจ้งเตือนอัตโนมัติเวลา 08:00 น. และเตือนซ้ำเวลา 18:00 น. เฉพาะรายการที่ยังค้างจ่าย
+          </p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="sendTestLineFromWeb()" id="btnQuickTestLine"
+            class="surface-subtle border hover:opacity-90 px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-600 dark:text-emerald-400 cursor-pointer">
+            🔔 ทดสอบส่ง LINE
+          </button>
+          <button type="button" onclick="sendSelectedReminderNow()" id="btnQuickSendReminder"
+            class="bg-[#06C755] hover:bg-[#05b34c] text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-sm cursor-pointer">
+            📨 ส่งข้อความรอบนี้เข้า LINE ทันที
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Schedule Cards (Left 7 cols) -->
+        <div class="lg:col-span-7 space-y-3">
+          <div id="scheduleCardsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <div class="surface-subtle border rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 text-muted">
+              <span>📌</span>
+              <span>คลิกที่การ์ดแต่ละวันเพื่อดูตัวอย่างข้อความ LINE หรือกรองรายการในตารางด้านล่าง</span>
+            </div>
+            <button type="button" onclick="selectPreviewMode('unpaid_all')"
+              class="text-xs font-semibold accent-text hover:underline cursor-pointer">
+              ดูสรุปค้างจ่ายทั้งหมด →
+            </button>
+          </div>
+        </div>
+
+        <!-- LINE Chat Bubble Preview (Right 5 cols) -->
+        <div class="lg:col-span-5 rounded-2xl overflow-hidden border" style="border-color: var(--border-color);">
+          <div class="px-3.5 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#06C755]"></span>
+              <span class="text-xs font-semibold truncate">ตัวอย่างข้อความ LINE OA</span>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-800 p-0.5 text-[11px]">
+              <button type="button" id="btnSlotMorning" onclick="setPreviewSlot('MORNING')"
+                class="px-2 py-0.5 rounded-md font-medium bg-[#06C755] text-white cursor-pointer">08:00 น.</button>
+              <button type="button" id="btnSlotEvening" onclick="setPreviewSlot('EVENING')"
+                class="px-2 py-0.5 rounded-md font-medium text-slate-300 hover:text-white cursor-pointer">18:00 น.</button>
+            </div>
+          </div>
+          <div class="line-chat-bg p-3.5">
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-[#06C755] text-white flex items-center justify-center text-xs font-bold shrink-0 shadow">
+                💸
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[10px] text-white/90 font-medium mb-1">My Expense Bot</div>
+                <pre id="linePreviewBubble" class="line-bubble p-3 text-[11.5px] leading-relaxed whitespace-pre-wrap font-sans m-0"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== NAVIGATION TABS ==================== -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="inline-flex rounded-xl p-1 surface border gap-1">
+        <button type="button" onclick="switchMainTab('checklist')" id="tabBtnChecklist"
+          class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold cursor-pointer transition">
+          📋 รายการรายจ่ายเดือนนี้
+        </button>
+        <button type="button" onclick="switchMainTab('history')" id="tabBtnHistory"
+          class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-muted cursor-pointer transition">
+          📊 สรุปรายเดือน & หมวดหมู่
+        </button>
+        <button type="button" onclick="switchMainTab('logs')" id="tabBtnLogs"
+          class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-muted cursor-pointer transition">
+          📜 ประวัติแจ้งเตือน LINE
+        </button>
+      </div>
+
+      <a href="https://docs.google.com/spreadsheets/d/1Aov2DOmCRpxNK1nr8J6ID0G8j6aYrZZDV1lP1Wx8u_I/edit" target="_blank" rel="noopener"
+        class="surface border hover:opacity-90 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-emerald-600 dark:text-emerald-400">
+        <span>📗 เปิดชีต My_Expense_Planner</span>
+        <span>↗</span>
+      </a>
+    </div>
+
+    <!-- ==================== TAB 1: MONTHLY CHECKLIST ==================== -->
+    <section id="panelChecklist" class="surface border rounded-2xl shadow-sm overflow-hidden">
+      <!-- Filter Bar -->
+      <div class="p-4 border-b flex flex-wrap items-center justify-between gap-3" style="border-color: var(--border-color);">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <input type="text" id="searchInput" oninput="renderChecklist()" placeholder="ค้นหารายการ หรือหมวดหมู่..."
+              class="pro-input rounded-xl pl-8 pr-3 py-1.5 text-xs sm:text-sm w-52 sm:w-64" />
+            <svg class="w-4 h-4 text-muted absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <select id="statusFilter" onchange="renderChecklist()" class="pro-input rounded-xl px-2.5 py-1.5 text-xs sm:text-sm cursor-pointer">
+            <option value="ALL">สถานะ: ทั้งหมด</option>
+            <option value="UNPAID">⏳ ค้างจ่าย</option>
+            <option value="PAID">✅ จ่ายแล้ว</option>
+          </select>
+          <select id="dayFilter" onchange="renderChecklist()" class="pro-input rounded-xl px-2.5 py-1.5 text-xs sm:text-sm cursor-pointer">
+            <option value="ALL">วันแจ้งเตือน: ทุกวัน</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="saveStateToCloud(true)" id="btnSaveSheetNow"
+            class="surface-subtle border hover:opacity-90 px-3 py-1.5 rounded-xl text-xs font-semibold accent-text cursor-pointer">
+            ☁️ บันทึกลง Google Sheets
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="surface-subtle border-b text-[11px] uppercase tracking-wide text-muted" style="border-color: var(--border-color);">
+              <th class="py-3 px-4 text-center w-14">จ่ายแล้ว</th>
+              <th class="py-3 px-4 text-left">รายการรายจ่าย</th>
+              <th class="py-3 px-4 text-center">วันแจ้งเตือน LINE</th>
+              <th class="py-3 px-4 text-left">หมวดหมู่</th>
+              <th class="py-3 px-4 text-right">งบตั้งต้น</th>
+              <th class="py-3 px-4 text-right">ยอดเดือนนี้ (บาท)</th>
+              <th class="py-3 px-4 text-center">สถานะ</th>
+              <th class="py-3 px-4 text-center w-28">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="expenseTableBody" class="divide-y" style="border-color: var(--border-color);"></tbody>
+          <tfoot id="expenseTableFoot" class="surface-subtle font-semibold border-t" style="border-color: var(--border-color);"></tfoot>
+        </table>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div id="expenseMobileList" class="md:hidden divide-y" style="border-color: var(--border-color);"></div>
+    </section>
+
+    <!-- ==================== TAB 2: HISTORY & CATEGORIES ==================== -->
+    <section id="panelHistory" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Monthly Summary Table -->
+        <div class="lg:col-span-8 surface border rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-4 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+            <h3 class="text-sm font-bold">📅 สรุปประวัติรายจ่ายแยกตามเดือน (ตรงกับแท็บ สรุปรายจ่ายรวม)</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm border-collapse">
+              <thead>
+                <tr class="surface-subtle border-b text-muted text-[11px]" style="border-color: var(--border-color);">
+                  <th class="py-2.5 px-3 text-left">เดือน</th>
+                  <th class="py-2.5 px-3 text-center">จ่ายแล้ว</th>
+                  <th class="py-2.5 px-3 text-right">งบตั้งต้น</th>
+                  <th class="py-2.5 px-3 text-right">ยอดต้องจ่าย</th>
+                  <th class="py-2.5 px-3 text-right">จ่ายสำเร็จ</th>
+                  <th class="py-2.5 px-3 text-right">ค้างจ่าย</th>
+                  <th class="py-2.5 px-3 text-center">ความคืบหน้า</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y" style="border-color: var(--border-color);"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div class="lg:col-span-4 surface border rounded-2xl shadow-sm p-4 space-y-3">
+          <h3 class="text-sm font-bold">🏷️ สัดส่วนรายจ่ายเดือนนี้ตามหมวดหมู่</h3>
+          <div id="categoryBreakdownList" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Matrix Table -->
+      <div class="surface border rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-4 py-3.5 border-b" style="border-color: var(--border-color);">
+          <h3 class="text-sm font-bold">📊 ตารางเปรียบเทียบยอดจ่ายจริงรายเดือน (Monthly Expense Matrix)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm border-collapse">
+            <thead id="matrixTableHead"></thead>
+            <tbody id="matrixTableBody" class="divide-y" style="border-color: var(--border-color);"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LINE LOGS ==================== -->
+    <section id="panelLogs" class="hidden surface border rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-4 border-b flex flex-wrap items-center justify-between gap-3" style="border-color: var(--border-color);">
+        <div>
+          <h3 class="text-sm font-bold">📜 ประวัติการส่งแจ้งเตือนผ่าน LINE OA (จากแท็บ แจ้งเตือน_LINE)</h3>
+          <p id="triggerBadgeText" class="text-xs text-muted mt-0.5">สถานะ Trigger อัตโนมัติ: รอเชื่อมต่อ Google Apps Script</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="setupTriggersFromWeb()"
+            class="surface-subtle border hover:opacity-90 px-3 py-1.5 rounded-xl text-xs font-semibold accent-text cursor-pointer">
+            ⏰ ตั้ง Trigger อัตโนมัติ (08:00 & 18:00)
+          </button>
+          <button type="button" onclick="syncFromCloud(true)"
+            class="surface border hover:opacity-90 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer">
+            🔄 โหลดประวัติล่าสุด
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="surface-subtle border-b text-muted text-[11px]" style="border-color: var(--border-color);">
+              <th class="py-2.5 px-3 text-left">วัน-เวลาที่ส่ง</th>
+              <th class="py-2.5 px-3 text-center">เดือน</th>
+              <th class="py-2.5 px-3 text-left">รอบแจ้งเตือน</th>
+              <th class="py-2.5 px-3 text-left">รายการที่แจ้งเตือน</th>
+              <th class="py-2.5 px-3 text-right">ยอดรวม (บาท)</th>
+              <th class="py-2.5 px-3 text-center">ผลลัพธ์</th>
+            </tr>
+          </thead>
+          <tbody id="lineLogsTableBody" class="divide-y" style="border-color: var(--border-color);"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 text-center text-[11px] text-muted border-t" style="border-color: var(--border-color);">
+    My Expense Planner v2.0 • เชื่อมต่อ Google Sheets (<span class="font-mono-num">My_Expense_Planner</span>) &amp; LINE OA Messaging API
+  </footer>
+
+  <!-- ==================== MODAL 1: ADD / EDIT ITEM ==================== -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeItemModal()" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+    <div class="relative surface border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+        <h3 id="itemModalTitle" class="text-base font-bold">เพิ่มรายการรายจ่าย</h3>
+        <button type="button" onclick="closeItemModal()" class="text-muted hover:text-rose-500 text-lg cursor-pointer">✕</button>
+      </div>
+      <form id="itemForm" onsubmit="saveItemForm(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="editItemId" />
+        <div>
+          <label class="block text-xs font-medium text-muted mb-1">ชื่อรายการรายจ่าย *</label>
+          <input type="text" id="fieldName" required placeholder="เช่น ค่าบ้าน, ค่าน้ำ, ค่าไฟฟ้า"
+            class="pro-input w-full rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-muted mb-1">หมวดหมู่</label>
+            <input type="text" id="fieldCategory" list="categoryOptions" placeholder="สาธารณูปโภค/เน็ต"
+              class="pro-input w-full rounded-xl px-3 py-2 text-sm" />
+            <datalist id="categoryOptions">
+              <option value="ที่อยู่อาศัย"></option>
+              <option value="สาธารณูปโภค/เน็ต"></option>
+              <option value="สินเชื่อ/หนี้สิน"></option>
+              <option value="ช้อปปิ้ง/ผ่อนชำระ"></option>
+              <option value="ค่าเดินทาง/รถ"></option>
+              <option value="ประกัน/ออมเงิน"></option>
+              <option value="อื่นๆ"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-muted mb-1">งบตั้งต้น/เดือน (บาท) *</label>
+            <input type="number" id="fieldBudget" required min="0" step="0.01" placeholder="1000"
+              class="pro-input w-full rounded-xl px-3 py-2 text-sm font-mono-num" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-muted mb-1">วันแจ้งเตือน LINE (วันที่ 1–31) *</label>
+            <input type="number" id="fieldNotifyDay" required min="1" max="31" value="1"
+              oninput="syncDueLabelFromDay()"
+              class="pro-input w-full rounded-xl px-3 py-2 text-sm font-mono-num" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-muted mb-1">ป้ายกำหนดชำระ</label>
+            <input type="text" id="fieldDueLabel" placeholder="วันที่ 1"
+              class="pro-input w-full rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-muted mb-1">ยอดจ่ายจริงเดือน <span id="actualMonthLabel" class="font-semibold"></span> (เว้นว่าง = ใช้งบตั้งต้น)</label>
+          <input type="number" id="fieldActual" min="0" step="0.01" placeholder="ใส่เมื่อบิลจริงต่างจากงบ เช่น 842"
+            class="pro-input w-full rounded-xl px-3 py-2 text-sm font-mono-num" />
+        </div>
+        <label class="flex items-center justify-between surface-subtle border rounded-xl px-3.5 py-2.5 cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold">🔔 เปิดแจ้งเตือนผ่าน LINE OA</div>
+            <div class="text-[11px] text-muted">ส่งเตือนตามวันที่กำหนดหากยังไม่ได้ติ๊กจ่าย</div>
+          </div>
+          <input type="checkbox" id="fieldNotifyEnabled" checked class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+        </label>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeItemModal()" class="surface border px-4 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="accent-bg px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: GOOGLE SHEETS & LINE OA SETUP ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeSettingsModal()" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+    <div class="relative surface border rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+        <div>
+          <h3 class="text-base font-bold">⚙️ เชื่อมต่อ Google Sheets &amp; ตั้งค่าแจ้งเตือน LINE OA</h3>
+          <p class="text-[11px] text-muted">รองรับการแจ้งเตือนอัตโนมัติแม้ปิดคอมพิวเตอร์ ผ่าน Google Apps Script + LINE Messaging API</p>
+        </div>
+        <button type="button" onclick="closeSettingsModal()" class="text-muted hover:text-rose-500 text-lg cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Apps Script URL -->
+        <div class="surface-subtle border rounded-xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-bold">1. ลิงก์ Google Apps Script Web App URL</label>
+            <a href="https://docs.google.com/spreadsheets/d/1Aov2DOmCRpxNK1nr8J6ID0G8j6aYrZZDV1lP1Wx8u_I/edit" target="_blank" rel="noopener"
+              class="text-xs font-semibold text-emerald-600 hover:underline">เปิดชีต My_Expense_Planner ↗</a>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="cfgApiUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+              oninput="saveLocalUiConfig()"
+              class="pro-input flex-1 rounded-xl px-3 py-2 text-xs font-mono-num" />
+            <button type="button" onclick="verifyApiConnection()" class="accent-bg px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer">
+              🔍 ทดสอบเชื่อมต่อ
+            </button>
+          </div>
+          <p id="apiVerifyStatus" class="text-[11px] text-muted">ยังไม่ได้ทดสอบการเชื่อมต่อ</p>
+        </div>
+
+        <!-- LINE OA Config & Schedule -->
+        <div class="surface-subtle border rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold">2. ตั้งค่า LINE OA (Messaging API) และเวลาแจ้งเตือน</span>
+            <span id="modalLineBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-medium">รอเชื่อมต่อ</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-muted mb-1">LINE Channel Access Token</label>
+              <input type="password" id="cfgLineToken" placeholder="วาง Channel Access Token จาก LINE Developers"
+                oninput="onLineConfigInput()"
+                class="pro-input w-full rounded-xl px-3 py-2 text-xs font-mono-num" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-muted mb-1">LINE User ID / Group ID (ปล่อยว่าง = ส่ง Broadcast)</label>
+              <input type="text" id="cfgLineUserId" placeholder="ปล่อยว่าง หรือใส่ Uxxxxxxxx..."
+                oninput="onLineConfigInput()"
+                class="pro-input w-full rounded-xl px-3 py-2 text-xs font-mono-num" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-muted mb-1">รอบแจ้งเตือนหลัก (เวลาประเทศไทย)</label>
+              <select id="cfgPrimaryHour" onchange="onReminderTimingChange()" class="pro-input w-full rounded-xl px-3 py-2 text-xs cursor-pointer">
+                <option value="7">07:00 น.</option>
+                <option value="8" selected>08:00 น. (แนะนำ)</option>
+                <option value="9">09:00 น.</option>
+                <option value="10">10:00 น.</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-muted mb-1">เตือนซ้ำหากยังไม่ได้ติ๊กจ่าย</label>
+              <div class="flex items-center gap-2">
+                <select id="cfgRepeatHour" onchange="onReminderTimingChange()" class="pro-input flex-1 rounded-xl px-3 py-2 text-xs cursor-pointer">
+                  <option value="17">17:00 น.</option>
+                  <option value="18" selected>18:00 น. (แนะนำ)</option>
+                  <option value="19">19:00 น.</option>
+                  <option value="20">20:00 น.</option>
+                </select>
+                <label class="inline-flex items-center gap-1.5 text-xs surface border rounded-xl px-2.5 py-2 cursor-pointer shrink-0">
+                  <input type="checkbox" id="cfgRepeatEnabled" checked onchange="onReminderTimingChange()" class="accent-emerald-600" />
+                  <span>เปิด</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="pushLineConfigToCloud()" class="bg-[#06C755] hover:bg-[#05b34c] text-white px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+              💾 บันทึก LINE Token &amp; ตั้ง Trigger ไปยัง Apps Script
+            </button>
+            <button type="button" onclick="sendTestLineFromWeb()" class="surface border px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-600 cursor-pointer">
+              🔔 ทดสอบส่ง LINE
+            </button>
+          </div>
+        </div>
+
+        <!-- Generated Apps Script Code -->
+        <div class="surface-subtle border rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold">3. โค้ด Google Apps Script (v2.0-LINE) พร้อมตั้งค่าของคุณ</p>
+              <p class="text-[11px] text-muted">คัดลอกไปวางใน Google Sheets &rarr; ส่วนขยาย &rarr; Apps Script แล้ว Deploy เป็น Web App</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyAppsScriptCode()" class="accent-bg px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
+                📋 คัดลอกโค้ด
+              </button>
+              <button type="button" onclick="downloadAppsScriptCode()" class="surface border px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer">
+                ⬇️ ดาวน์โหลด Code.gs
+              </button>
+            </div>
+          </div>
+
+          <textarea id="gasCodePreview" readonly rows="8" onclick="this.select()"
+            class="pro-input w-full rounded-xl p-3 text-[11px] font-mono-num leading-relaxed resize-y"></textarea>
+
+          <ol class="text-xs text-muted list-decimal pl-5 space-y-1">
+            <li>กรอก <b>LINE Channel Access Token</b> ด้านบน (ปล่อย LINE User ID ว่างได้เพื่อส่งแบบ Broadcast) แล้วกด <b>📋 คัดลอกโค้ด</b></li>
+            <li>เปิดชีต <b>My_Expense_Planner</b> &rarr; เมนู <b>ส่วนขยาย (Extensions)</b> &rarr; <b>Apps Script</b> &rarr; วางโค้ดลงใน <code>Code.gs</code> แล้วกดบันทึก (<code>Ctrl+S</code>)</li>
+            <li>เลือกฟังก์ชัน <code>setupExpenseLineTriggers</code> ด้านบนแล้วกด <b>Run</b> 1 ครั้ง เพื่อเปิดระบบเตือนอัตโนมัติ <b>08:00 น.</b> และ <b>18:00 น.</b></li>
+            <li>กด <b>Deploy &rarr; New deployment &rarr; Web app</b> (Execute as: <b>Me</b>, Who has access: <b>Anyone</b>) แล้วนำลิงก์ <code>/exec</code> มาวางในช่องข้อ 1</li>
+          </ol>
+        </div>
+
+        <!-- Backup Tools -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+          <span class="text-muted">สำรองข้อมูลในเครื่อง:</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="exportBackupJson()" class="surface border px-3 py-1.5 rounded-xl font-medium cursor-pointer">⬇️ ส่งออก JSON</button>
+            <button type="button" onclick="resetToDefaultSheetSnapshot()" class="surface border px-3 py-1.5 rounded-xl font-medium text-amber-600 cursor-pointer">↺ รีเซ็ตเป็นข้อมูลล่าสุดจากชีต</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm"></div>
+
+  <script>
+    // ==================== CONSTANTS & INITIAL STATE (Synced from My_Expense_Planner) ====================
+    const SPREADSHEET_ID = '1Aov2DOmCRpxNK1nr8J6ID0G8j6aYrZZDV1lP1Wx8u_I';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbw0k_jKvh5ipUTdVfF1Ls5E9EBi7r90yMM4C-cfDhunewMD50WRNf4eUzH5HmBd9wwu/exec';
+    const STORAGE_STATE_KEY = 'expense_planner_state_v2';
+    const STORAGE_CONFIG_KEY = 'expense_planner_ui_config_v2';
+
+    const DEFAULT_STATE = {
+      currentMonth: '2026-12',
+      items: [
+        { id: 101, name: 'ค่าบ้าน', budget: 6500, dueLabel: 'วันที่ 1', notifyDay: 1, notifyEnabled: true, category: 'ที่อยู่อาศัย' },
+        { id: 102, name: 'ค่าเน็ต 3BB', budget: 550, dueLabel: 'วันที่ 1', notifyDay: 1, notifyEnabled: true, category: 'สาธารณูปโภค/เน็ต' },
+        { id: 103, name: 'ค่าโทรศัพท์รายเดือน', budget: 350, dueLabel: 'วันที่ 1', notifyDay: 1, notifyEnabled: true, category: 'สาธารณูปโภค/เน็ต' },
+        { id: 105, name: 'หนี้', budget: 20000, dueLabel: 'วันที่ 25', notifyDay: 25, notifyEnabled: true, category: 'สินเชื่อ/หนี้สิน' },
+        { id: 106, name: 'ค่าไฟฟ้า', budget: 1000, dueLabel: 'วันที่ 25', notifyDay: 25, notifyEnabled: true, category: 'สาธารณูปโภค/เน็ต' },
+        { id: 107, name: 'ค่า Shopee', budget: 10000, dueLabel: 'วันที่ 25', notifyDay: 25, notifyEnabled: true, category: 'ช้อปปิ้ง/ผ่อนชำระ' },
+        { id: 1794919672003, name: 'ค่าน้ำ', budget: 100, dueLabel: 'วันที่ 19', notifyDay: 19, notifyEnabled: true, category: 'สาธารณูปโภค/เน็ต' }
+      ],
+      doneByMonth: {
+        '2026-11': { '101': true, '102': true, '103': true, '104': false, '105': true, '106': true, '107': true, '1794919672003': true },
+        '2026-12': { '101': false, '102': false, '103': false, '105': false, '106': true, '107': false, '1794919672003': false }
+      },
+      actualByMonth: {
+        '2026-11': { '105': 38000, '1794919672003': 142 },
+        '2026-12': { '106': 842 }
+      },
+      reminderConfig: {
+        enabled: true,
+        primaryHour: 8,
+        repeatHour: 18,
+        repeatIfUnpaid: true,
+        timezone: 'Asia/Bangkok',
+        channel: 'LINE_OA'
+      }
+    };
+
+    let appState = loadLocalState();
+    let uiConfig = loadLocalUiConfig();
+    let lineLogs = [];
+    let cloudStatus = { connected: false, lineConfigured: false, lineMode: 'broadcast', triggers: null, serverTime: '' };
+    let previewSelection = { mode: 'day', day: 1, slot: 'MORNING' };
+    let autoSaveTimer = null;
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      applyTheme(uiConfig.theme || 'light');
+      hydrateSettingsInputs();
+      // เลือกวันแจ้งเตือนถัดไปเป็นค่าเริ่มต้นในตัวอย่าง LINE
+      const nextGroup = computeNextReminderInfo();
+      if (nextGroup && nextGroup.day) {
+        previewSelection.day = nextGroup.day;
+      }
+      renderAll();
+      refreshGeneratedAppsScript();
+      if (uiConfig.apiUrl) {
+        syncFromCloud(false);
+      }
+    });
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_STATE_KEY);
+        if (!raw) return cloneObj(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return normalizeClientState(parsed);
+      } catch (e) {
+        return cloneObj(DEFAULT_STATE);
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function loadLocalUiConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_CONFIG_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          apiUrl: (parsed.apiUrl || DEFAULT_API_URL).trim(),
+          lineToken: parsed.lineToken || '',
+          lineUserId: parsed.lineUserId || '',
+          theme: parsed.theme || 'light'
+        };
+      } catch (e) {
+        return { apiUrl: DEFAULT_API_URL, lineToken: '', lineUserId: '', theme: 'light' };
+      }
+    }
+
+    function saveLocalUiConfig() {
+      uiConfig.apiUrl = (document.getElementById('cfgApiUrl')?.value || '').trim();
+      uiConfig.lineToken = (document.getElementById('cfgLineToken')?.value || '').trim();
+      uiConfig.lineUserId = (document.getElementById('cfgLineUserId')?.value || '').trim();
+      try {
+        localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(uiConfig));
+      } catch (e) {}
+      updateSyncBadge();
+    }
+
+    function normalizeClientState(raw) {
+      const base = cloneObj(DEFAULT_STATE);
+      if (!raw || typeof raw !== 'object') return base;
+      const items = Array.isArray(raw.items) ? raw.items.map(it => {
+        const day = Number(it.notifyDay || parseDayFromText(it.dueLabel) || 1);
+        return {
+          id: it.id,
+          name: String(it.name || '').trim(),
+          budget: Number(it.budget || 0),
+          dueLabel: String(it.dueLabel || ('วันที่ ' + day)).trim(),
+          notifyDay: Math.max(1, Math.min(31, day)),
+          notifyEnabled: it.notifyEnabled !== false,
+          category: String(it.category || 'อื่นๆ').trim()
+        };
+      }) : base.items;
+      return {
+        currentMonth: String(raw.currentMonth || base.currentMonth),
+        items,
+        doneByMonth: raw.doneByMonth || base.doneByMonth,
+        actualByMonth: raw.actualByMonth || base.actualByMonth,
+        reminderConfig: Object.assign({}, base.reminderConfig, raw.reminderConfig || {})
+      };
+    }
+
+    // ==================== RENDER ORCHESTRATION ====================
+    function renderAll() {
+      renderMonthSelect();
+      renderDayFilterOptions();
+      renderKpis();
+      renderScheduleCards();
+      renderLinePreview();
+      renderChecklist();
+      renderHistoryAndCategories();
+      renderLineLogs();
+      updateSyncBadge();
+    }
+
+    function renderMonthSelect() {
+      const sel = document.getElementById('monthSelect');
+      const months = getAllMonths();
+      sel.innerHTML = months.map(ym => {
+        const label = formatThaiMonthYear(ym) + ' (' + ym + ')';
+        return `<option value="${escapeHtml(ym)}" ${ym === appState.currentMonth ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+      }).join('');
+    }
+
+    function renderDayFilterOptions() {
+      const sel = document.getElementById('dayFilter');
+      const prevVal = sel.value || 'ALL';
+      const days = getUniqueNotifyDays();
+      sel.innerHTML = `<option value="ALL">วันแจ้งเตือน: ทุกวัน</option>` +
+        days.map(d => `<option value="${d}" ${String(d) === prevVal ? 'selected' : ''}>🔔 วันที่ ${d} ของเดือน</option>`).join('');
+    }
+
+    function renderKpis() {
+      const ym = appState.currentMonth;
+      const stats = computeMonthStats(ym);
+      document.getElementById('kpiDueTotal').textContent = formatMoney(stats.dueSum);
+      document.getElementById('kpiBudgetSub').textContent = `งบตั้งต้น: ${formatMoney(stats.budgetSum)} บาท (${stats.totalCount} รายการ)`;
+
+      document.getElementById('kpiPaidTotal').textContent = formatMoney(stats.paidSum);
+      document.getElementById('kpiPaidBar').style.width = `${Math.min(100, stats.pct).toFixed(1)}%`;
+      document.getElementById('kpiPaidSub').textContent = `${stats.paidCount} / ${stats.totalCount} รายการ (${stats.pct.toFixed(1)}%)`;
+
+      document.getElementById('kpiUnpaidTotal').textContent = formatMoney(stats.unpaidSum);
+      document.getElementById('kpiUnpaidSub').textContent = stats.unpaidCount > 0
+        ? `เหลือ ${stats.unpaidCount} รายการที่ต้องชำระ`
+        : '🎉 จ่ายครบทุกรายการแล้วเดือนนี้!';
+
+      const cfg = appState.reminderConfig || DEFAULT_STATE.reminderConfig;
+      const pHour = pad2(cfg.primaryHour ?? 8);
+      const rHour = pad2(cfg.repeatHour ?? 18);
+      document.getElementById('lineScheduleSummaryText').textContent =
+        cfg.repeatIfUnpaid !== false
+          ? `แจ้งเตือนอัตโนมัติเวลา ${pHour}:00 น. และเตือนซ้ำเวลา ${rHour}:00 น. เฉพาะรายการที่ยังค้างจ่าย`
+          : `แจ้งเตือนอัตโนมัติเวลา ${pHour}:00 น. ของวันที่กำหนด (เฉพาะรายการที่ยังค้างจ่าย)`;
+
+      const nextInfo = computeNextReminderInfo();
+      if (nextInfo) {
+        const prefix = nextInfo.daysUntil === 0
+          ? 'วันนี้'
+          : (nextInfo.daysUntil === 1 ? 'พรุ่งนี้' : `อีก ${nextInfo.daysUntil} วัน`);
+        document.getElementById('kpiNextAlertTitle').textContent = `${prefix} • วันที่ ${nextInfo.day}`;
+        document.getElementById('kpiNextAlertSub').textContent =
+          `${nextInfo.unpaidCount > 0 ? `ค้างจ่าย ${nextInfo.unpaidCount} รายการ (${formatMoney(nextInfo.unpaidSum)} ฿)` : 'จ่ายครบแล้วในรอบนี้'} • ${pHour}:00 / ${rHour}:00 น.`;
+      } else {
+        document.getElementById('kpiNextAlertTitle').textContent = 'ยังไม่ได้ตั้งวันเตือน';
+        document.getElementById('kpiNextAlertSub').textContent = 'เปิดแจ้งเตือนในรายการเพื่อเริ่มใช้งาน';
+      }
+    }
+
+    function renderScheduleCards() {
+      const container = document.getElementById('scheduleCardsContainer');
+      const ym = appState.currentMonth;
+      const doneMap = appState.doneByMonth[ym] || {};
+      const actualMap = appState.actualByMonth[ym] || {};
+      const days = getUniqueNotifyDays();
+
+      if (days.length === 0) {
+        container.innerHTML = `<div class="col-span-3 surface-subtle border rounded-xl p-4 text-xs text-muted text-center">ยังไม่มีรายการที่เปิดแจ้งเตือน LINE</div>`;
+        return;
+      }
+
+      const todayDay = new Date().getDate();
+      container.innerHTML = days.map(day => {
+        const groupItems = appState.items.filter(it => it.notifyEnabled !== false && Number(it.notifyDay) === day);
+        const unpaidItems = groupItems.filter(it => !doneMap[String(it.id)]);
+        const totalAmt = groupItems.reduce((sum, it) => sum + getItemAmount(it, actualMap[String(it.id)]), 0);
+        const unpaidAmt = unpaidItems.reduce((sum, it) => sum + getItemAmount(it, actualMap[String(it.id)]), 0);
+        const isSelected = previewSelection.mode === 'day' && previewSelection.day === day;
+        const isToday = day === todayDay;
+        const allPaid = unpaidItems.length === 0;
+
+        const statusBadge = allPaid
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold">✅ จ่ายครบแล้ว</span>`
+          : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold">⏳ ค้าง ${unpaidItems.length}/${groupItems.length}</span>`;
+
+        const itemTags = groupItems.map(it => {
+          const paid = Boolean(doneMap[String(it.id)]);
+          return `<div class="flex items-center justify-between gap-1 text-[11px] ${paid ? 'line-through opacity-55' : ''}">
+            <span class="truncate">${paid ? '✓' : '•'} ${escapeHtml(it.name)}</span>
+            <span class="font-mono-num shrink-0">${formatMoney(getItemAmount(it, actualMap[String(it.id)]))}</span>
+          </div>`;
+        }).join('');
+
+        return `
+          <div onclick="selectScheduleDay(${day})"
+            class="schedule-card surface-subtle border rounded-xl p-3.5 cursor-pointer space-y-2.5 ${isSelected ? 'selected' : ''}">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-bold ${isToday ? 'bg-rose-500 text-white' : 'bg-[#06C755]/15 text-emerald-700 dark:text-emerald-400'}">
+                  วันที่ ${day}
+                </span>
+                ${isToday ? '<span class="text-[10px] font-semibold text-rose-500">วันนี้!</span>' : ''}
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="space-y-1">${itemTags}</div>
+            <div class="pt-2 border-t flex items-center justify-between text-[11px]" style="border-color: var(--border-color);">
+              <span class="text-muted">ค้างจ่ายรอบนี้</span>
+              <span class="font-bold font-mono-num ${allPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                ${formatMoney(unpaidAmt)} / ${formatMoney(totalAmt)} ฿
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLinePreview() {
+      const bubble = document.getElementById('linePreviewBubble');
+      const ym = appState.currentMonth;
+      const doneMap = appState.doneByMonth[ym] || {};
+      const actualMap = appState.actualByMonth[ym] || {};
+      const cfg = appState.reminderConfig || DEFAULT_STATE.reminderConfig;
+      const primaryHour = pad2(cfg.primaryHour ?? 8);
+      const repeatHour = pad2(cfg.repeatHour ?? 18);
+
+      document.getElementById('btnSlotMorning').textContent = `${primaryHour}:00 น.`;
+      document.getElementById('btnSlotEvening').textContent = `${repeatHour}:00 น.`;
+      document.getElementById('btnSlotMorning').className = previewSelection.slot === 'MORNING'
+        ? 'px-2 py-0.5 rounded-md font-medium bg-[#06C755] text-white cursor-pointer'
+        : 'px-2 py-0.5 rounded-md font-medium text-slate-300 hover:text-white cursor-pointer';
+      document.getElementById('btnSlotEvening').className = previewSelection.slot === 'EVENING'
+        ? 'px-2 py-0.5 rounded-md font-medium bg-amber-500 text-white cursor-pointer'
+        : 'px-2 py-0.5 rounded-md font-medium text-slate-300 hover:text-white cursor-pointer';
+
+      const targetItems = appState.items.filter(it => {
+        if (it.notifyEnabled === false) return false;
+        if (doneMap[String(it.id)]) return false;
+        if (previewSelection.mode === 'unpaid_all') return true;
+        return Number(it.notifyDay) === Number(previewSelection.day);
+      });
+
+      if (targetItems.length === 0) {
+        const label = previewSelection.mode === 'unpaid_all'
+          ? `เดือน ${formatThaiMonthYear(ym)}`
+          : `วันที่ ${previewSelection.day} ${formatThaiMonthYear(ym)}`;
+        bubble.textContent = `🎉 ไม่มีรายการค้างจ่ายสำหรับ ${label}\nระบบจะไม่ส่งข้อความรบกวนในรอบนี้ (จ่ายครบเรียบร้อยแล้วครับ)`;
+        return;
+      }
+
+      const total = targetItems.reduce((s, it) => s + getItemAmount(it, actualMap[String(it.id)]), 0);
+      const lines = [];
+      if (previewSelection.mode === 'unpaid_all') {
+        lines.push('📋 สรุปรายการรายจ่ายที่ยังค้างจ่ายทั้งหมด');
+        lines.push(`📅 ประจำเดือน ${formatThaiMonthYear(ym)}`);
+      } else if (previewSelection.slot === 'EVENING') {
+        lines.push(`⏰ แจ้งเตือนซ้ำรอบเย็น (${repeatHour}:00 น.) — ยังค้างจ่าย!`);
+        lines.push(`📅 กำหนดวันที่ ${previewSelection.day} ${formatThaiMonthYear(ym)}`);
+      } else {
+        lines.push('💸 แจ้งเตือนชำระรายจ่ายประจำเดือน');
+        lines.push(`📅 วันที่ ${previewSelection.day} ${formatThaiMonthYear(ym)} • รอบเช้า (${primaryHour}:00 น.)`);
+      }
+
+      lines.push('━━━━━━━━━━━━━━━━');
+      targetItems.forEach((it, idx) => {
+        const amt = getItemAmount(it, actualMap[String(it.id)]);
+        const dayTag = previewSelection.mode === 'unpaid_all' ? ` [วันที่ ${it.notifyDay}]` : '';
+        lines.push(`${idx + 1}. ${it.name}${dayTag} — ${formatMoney(amt)} บาท`);
+      });
+      lines.push('━━━━━━━━━━━━━━━━');
+      lines.push(`💰 รวมยอดค้างจ่าย: ${formatMoney(total)} บาท (${targetItems.length} รายการ)`);
+
+      if (previewSelection.slot === 'MORNING' && cfg.repeatIfUnpaid !== false && previewSelection.mode !== 'unpaid_all') {
+        lines.push(`✅ เมื่อจ่ายแล้วอย่าลืมติ๊กในเว็บ เพื่อปิดการเตือนซ้ำรอบ ${repeatHour}:00 น.`);
+      } else if (previewSelection.slot === 'EVENING') {
+        lines.push('⚠️ กรุณาชำระและติ๊ก "จ่ายแล้ว" ในหน้าเว็บหลังโอนเรียบร้อยครับ');
+      }
+
+      bubble.textContent = lines.join('\n');
+    }
+
+    function renderChecklist() {
+      const ym = appState.currentMonth;
+      const doneMap = appState.doneByMonth[ym] || {};
+      const actualMap = appState.actualByMonth[ym] || {};
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const statusF = document.getElementById('statusFilter').value;
+      const dayF = document.getElementById('dayFilter').value;
+
+      const filtered = appState.items
+        .slice()
+        .sort((a, b) => (Number(a.notifyDay) || 99) - (Number(b.notifyDay) || 99))
+        .filter(it => {
+          const paid = Boolean(doneMap[String(it.id)]);
+          if (statusF === 'PAID' && !paid) return false;
+          if (statusF === 'UNPAID' && paid) return false;
+          if (dayF !== 'ALL' && String(it.notifyDay) !== dayF) return false;
+          if (q && !(it.name.toLowerCase().includes(q) || (it.category || '').toLowerCase().includes(q))) return false;
+          return true;
+        });
+
+      const tbody = document.getElementById('expenseTableBody');
+      const tfoot = document.getElementById('expenseTableFoot');
+      const mobileList = document.getElementById('expenseMobileList');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-muted text-xs">ไม่พบรายการที่ตรงกับเงื่อนไข</td></tr>`;
+        tfoot.innerHTML = '';
+        mobileList.innerHTML = `<div class="p-8 text-center text-muted text-xs">ไม่พบรายการที่ตรงกับเงื่อนไข</div>`;
+        return;
+      }
+
+      let sumBudget = 0, sumDue = 0, sumUnpaid = 0;
+
+      tbody.innerHTML = filtered.map(it => {
+        const idKey = String(it.id);
+        const paid = Boolean(doneMap[idKey]);
+        const hasActual = actualMap[idKey] !== undefined && actualMap[idKey] !== null && actualMap[idKey] !== '';
+        const dueAmt = getItemAmount(it, actualMap[idKey]);
+        sumBudget += Number(it.budget || 0);
+        sumDue += dueAmt;
+        if (!paid) sumUnpaid += dueAmt;
+
+        const notifyPill = it.notifyEnabled !== false
+          ? `<button type="button" onclick="toggleItemNotify(${it.id})" title="คลิกเพื่อปิด/เปิดแจ้งเตือน LINE"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:opacity-80 cursor-pointer">
+              🔔 วันที่ ${it.notifyDay}
+             </button>`
+          : `<button type="button" onclick="toggleItemNotify(${it.id})" title="คลิกเพื่อเปิดแจ้งเตือน LINE"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-500/10 text-muted hover:opacity-80 cursor-pointer">
+              🔕 ปิด (วันที่ ${it.notifyDay})
+             </button>`;
+
+        return `
+          <tr class="hover:bg-slate-500/5 transition ${paid ? 'opacity-75' : ''}">
+            <td class="py-3 px-4 text-center">
+              <input type="checkbox" ${paid ? 'checked' : ''} onchange="toggleItemPaid(${it.id})"
+                class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-semibold ${paid ? 'line-through text-muted' : ''}">${escapeHtml(it.name)}</div>
+              ${hasActual ? `<div class="text-[10px] text-emerald-600 dark:text-emerald-400">ปรับยอดจริงเดือนนี้แล้ว</div>` : ''}
+            </td>
+            <td class="py-3 px-4 text-center">${notifyPill}</td>
+            <td class="py-3 px-4">
+              <span class="inline-block px-2 py-0.5 rounded-lg text-[11px] surface-subtle border text-muted">${escapeHtml(it.category || 'อื่นๆ')}</span>
+            </td>
+            <td class="py-3 px-4 text-right font-mono-num text-muted">${formatMoney(it.budget)}</td>
+            <td class="py-3 px-4 text-right">
+              <button type="button" onclick="quickEditActual(${it.id})" title="คลิกเพื่อแก้ไขยอดจ่ายจริงเดือนนี้"
+                class="font-mono-num font-bold hover:underline cursor-pointer ${hasActual ? 'text-emerald-600 dark:text-emerald-400' : ''}">
+                ${formatMoney(dueAmt)} ✏️
+              </button>
+            </td>
+            <td class="py-3 px-4 text-center">
+              ${paid
+                ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">✅ จ่ายแล้ว</span>'
+                : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400">⏳ ค้างจ่าย</span>'}
+            </td>
+            <td class="py-3 px-4 text-center">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="openItemModal(${it.id})" title="แก้ไขรายการ"
+                  class="surface-subtle border hover:opacity-80 px-2 py-1 rounded-lg text-xs cursor-pointer">แก้ไข</button>
+                <button type="button" onclick="deleteItem(${it.id})" title="ลบรายการ"
+                  class="surface-subtle border hover:text-rose-500 px-2 py-1 rounded-lg text-xs text-muted cursor-pointer">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-3 px-4 text-xs sm:text-sm">📌 รวมรายการที่แสดง (${filtered.length} รายการ)</td>
+          <td class="py-3 px-4 text-right font-mono-num">${formatMoney(sumBudget)}</td>
+          <td class="py-3 px-4 text-right font-mono-num">${formatMoney(sumDue)}</td>
+          <td colspan="2" class="py-3 px-4 text-center text-xs text-rose-600 dark:text-rose-400 font-mono-num">ค้างจ่าย ${formatMoney(sumUnpaid)} ฿</td>
+        </tr>
+      `;
+
+      // Mobile Cards
+      mobileList.innerHTML = filtered.map(it => {
+        const idKey = String(it.id);
+        const paid = Boolean(doneMap[idKey]);
+        const dueAmt = getItemAmount(it, actualMap[idKey]);
+        return `
+          <div class="p-4 flex items-start gap-3 ${paid ? 'opacity-75' : ''}">
+            <input type="checkbox" ${paid ? 'checked' : ''} onchange="toggleItemPaid(${it.id})"
+              class="w-5 h-5 mt-0.5 rounded accent-emerald-600 cursor-pointer shrink-0" />
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-semibold text-sm ${paid ? 'line-through text-muted' : ''}">${escapeHtml(it.name)}</div>
+                <button type="button" onclick="quickEditActual(${it.id})" class="font-bold font-mono-num text-sm shrink-0 cursor-pointer">
+                  ${formatMoney(dueAmt)} ฿
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full font-semibold ${it.notifyEnabled !== false ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-slate-500/10 text-muted'}">
+                  ${it.notifyEnabled !== false ? '🔔' : '🔕'} วันที่ ${it.notifyDay}
+                </span>
+                <span class="px-2 py-0.5 rounded-lg surface-subtle border text-muted">${escapeHtml(it.category || 'อื่นๆ')}</span>
+                <span class="${paid ? 'text-emerald-600' : 'text-rose-500'} font-medium">${paid ? '✅ จ่ายแล้ว' : '⏳ ค้างจ่าย'}</span>
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <button type="button" onclick="openItemModal(${it.id})" class="text-[11px] accent-text font-medium cursor-pointer">แก้ไขรายการ</button>
+                <span class="text-muted text-[10px]">•</span>
+                <button type="button" onclick="toggleItemNotify(${it.id})" class="text-[11px] text-muted cursor-pointer">${it.notifyEnabled !== false ? 'ปิดเตือน LINE' : 'เปิดเตือน LINE'}</button>
+                <span class="text-muted text-[10px]">•</span>
+                <button type="button" onclick="deleteItem(${it.id})" class="text-[11px] text-rose-500 cursor-pointer">ลบ</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistoryAndCategories() {
+      const months = getAllMonths();
+      const histBody = document.getElementById('historyTableBody');
+      let totPaidCount = 0, totItems = 0, totBudget = 0, totDue = 0, totPaid = 0, totUnpaid = 0;
+
+      const rowsHtml = months.map(ym => {
+        const s = computeMonthStats(ym);
+        totPaidCount += s.paidCount;
+        totItems += s.totalCount;
+        totBudget += s.budgetSum;
+        totDue += s.dueSum;
+        totPaid += s.paidSum;
+        totUnpaid += s.unpaidSum;
+
+        return `
+          <tr class="hover:bg-slate-500/5 ${ym === appState.currentMonth ? 'bg-emerald-500/5' : ''}">
+            <td class="py-2.5 px-3 font-semibold font-mono-num">${escapeHtml(ym)} <span class="text-[11px] text-muted font-normal">(${formatThaiMonthYear(ym)})</span></td>
+            <td class="py-2.5 px-3 text-center font-mono-num">${s.paidCount}/${s.totalCount}</td>
+            <td class="py-2.5 px-3 text-right font-mono-num text-muted">${formatMoney(s.budgetSum)}</td>
+            <td class="py-2.5 px-3 text-right font-mono-num">${formatMoney(s.dueSum)}</td>
+            <td class="py-2.5 px-3 text-right font-mono-num text-emerald-600 dark:text-emerald-400 font-semibold">${formatMoney(s.paidSum)}</td>
+            <td class="py-2.5 px-3 text-right font-mono-num text-rose-600 dark:text-rose-400">${formatMoney(s.unpaidSum)}</td>
+            <td class="py-2.5 px-3 text-center font-mono-num font-semibold">${s.pct.toFixed(1)}%</td>
+          </tr>
+        `;
+      }).join('');
+
+      const overallPct = totDue > 0 ? (totPaid / totDue) * 100 : 0;
+      histBody.innerHTML = rowsHtml + `
+        <tr class="surface-subtle font-bold">
+          <td class="py-3 px-3">🏆 รวมสะสม (${months.length} เดือน)</td>
+          <td class="py-3 px-3 text-center font-mono-num">${totPaidCount}/${totItems}</td>
+          <td class="py-3 px-3 text-right font-mono-num">${formatMoney(totBudget)}</td>
+          <td class="py-3 px-3 text-right font-mono-num">${formatMoney(totDue)}</td>
+          <td class="py-3 px-3 text-right font-mono-num text-emerald-600 dark:text-emerald-400">${formatMoney(totPaid)}</td>
+          <td class="py-3 px-3 text-right font-mono-num text-rose-600 dark:text-rose-400">${formatMoney(totUnpaid)}</td>
+          <td class="py-3 px-3 text-center font-mono-num">${overallPct.toFixed(1)}%</td>
+        </tr>
+      `;
+
+      // Category breakdown for current month
+      const ym = appState.currentMonth;
+      const actualMap = appState.actualByMonth[ym] || {};
+      const catTotals = {};
+      let grandDue = 0;
+      appState.items.forEach(it => {
+        const cat = it.category || 'อื่นๆ';
+        const amt = getItemAmount(it, actualMap[String(it.id)]);
+        catTotals[cat] = (catTotals[cat] || 0) + amt;
+        grandDue += amt;
+      });
+      const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      const catEl = document.getElementById('categoryBreakdownList');
+      catEl.innerHTML = sortedCats.map(([cat, amt]) => {
+        const pct = grandDue > 0 ? (amt / grandDue) * 100 : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium truncate">${escapeHtml(cat)}</span>
+              <span class="font-mono-num font-semibold">${formatMoney(amt)} ฿ <span class="text-muted font-normal">(${pct.toFixed(1)}%)</span></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div class="h-full rounded-full bg-emerald-500" style="width: ${pct.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Matrix table
+      const mHead = document.getElementById('matrixTableHead');
+      const mBody = document.getElementById('matrixTableBody');
+      mHead.innerHTML = `
+        <tr class="surface-subtle border-b text-[11px] text-muted" style="border-color: var(--border-color);">
+          <th class="py-2.5 px-3 text-left">รายการรายจ่าย</th>
+          <th class="py-2.5 px-3 text-center">วันเตือน</th>
+          <th class="py-2.5 px-3 text-right">งบตั้งต้น</th>
+          ${months.map(m => `<th class="py-2.5 px-3 text-right font-mono-num">${escapeHtml(m)}</th>`).join('')}
+          <th class="py-2.5 px-3 text-right">รวมจ่ายสะสม</th>
+        </tr>
+      `;
+      mBody.innerHTML = appState.items.map(it => {
+        const idKey = String(it.id);
+        let accum = 0;
+        const cells = months.map(m => {
+          const paid = Boolean((appState.doneByMonth[m] || {})[idKey]);
+          const amt = paid ? getItemAmount(it, (appState.actualByMonth[m] || {})[idKey]) : 0;
+          accum += amt;
+          return `<td class="py-2.5 px-3 text-right font-mono-num ${amt > 0 ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-muted'}">${amt > 0 ? formatMoney(amt) : '-'}</td>`;
+        }).join('');
+        return `
+          <tr class="hover:bg-slate-500/5">
+            <td class="py-2.5 px-3 font-medium">${escapeHtml(it.name)}</td>
+            <td class="py-2.5 px-3 text-center text-xs">วันที่ ${it.notifyDay}</td>
+            <td class="py-2.5 px-3 text-right font-mono-num text-muted">${formatMoney(it.budget)}</td>
+            ${cells}
+            <td class="py-2.5 px-3 text-right font-mono-num font-bold">${formatMoney(accum)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderLineLogs() {
+      const tbody = document.getElementById('lineLogsTableBody');
+      const trigEl = document.getElementById('triggerBadgeText');
+      if (cloudStatus.triggers) {
+        const t = cloudStatus.triggers;
+        trigEl.textContent = t.totalActive > 0
+          ? `✅ Trigger อัตโนมัติทำงานอยู่ (${t.morningActive ? 'รอบเช้า 08:00' : ''}${t.morningActive && t.eveningActive ? ' + ' : ''}${t.eveningActive ? 'เตือนซ้ำ 18:00' : ''})`
+          : '⚠️ ยังไม่ได้ตั้ง Trigger อัตโนมัติ — กดปุ่ม "ตั้ง Trigger อัตโนมัติ" ด้านขวา';
+      }
+
+      if (!lineLogs || lineLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-muted text-xs">
+          ยังไม่มีประวัติการส่งแจ้งเตือน LINE — เมื่อเชื่อมต่อ Google Apps Script และเริ่มส่งแจ้งเตือน ประวัติจะแสดงที่นี่อัตโนมัติ
+        </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = lineLogs.map(lg => `
+        <tr class="hover:bg-slate-500/5">
+          <td class="py-2.5 px-3 font-mono-num text-xs whitespace-nowrap">${escapeHtml(lg.timestamp)}</td>
+          <td class="py-2.5 px-3 text-center font-mono-num text-xs">${escapeHtml(lg.month)}</td>
+          <td class="py-2.5 px-3 text-xs">${escapeHtml(lg.slotLabel)}</td>
+          <td class="py-2.5 px-3 text-xs max-w-xs truncate" title="${escapeHtml(lg.itemNames)}">${escapeHtml(lg.itemNames)}</td>
+          <td class="py-2.5 px-3 text-right font-mono-num font-semibold">${formatMoney(lg.totalAmount)}</td>
+          <td class="py-2.5 px-3 text-center text-xs">${escapeHtml(lg.status)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function updateSyncBadge() {
+      const pill = document.getElementById('syncStatusPill');
+      const dot = document.getElementById('setupAttentionDot');
+      const modalBadge = document.getElementById('modalLineBadge');
+      if (cloudStatus.connected) {
+        const lineOk = cloudStatus.lineConfigured;
+        pill.innerHTML = lineOk
+          ? `<span class="w-2 h-2 rounded-full bg-[#06C755]"></span> เชื่อมต่อชีต &amp; LINE OA แล้ว (${cloudStatus.lineMode})`
+          : `<span class="w-2 h-2 rounded-full bg-amber-400"></span> เชื่อมชีตแล้ว (รอใส่ LINE Token)`;
+        if (dot) dot.classList.toggle('hidden', lineOk);
+        if (modalBadge) {
+          modalBadge.textContent = lineOk ? `✅ LINE OA พร้อมส่ง (${cloudStatus.lineMode})` : '⚠️ ยังไม่ได้ใส่ LINE Token';
+          modalBadge.className = lineOk
+            ? 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold'
+            : 'text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-semibold';
+        }
+      } else if (uiConfig.apiUrl) {
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span> พร้อมเชื่อมต่อ Google Sheets`;
+        if (dot) dot.classList.remove('hidden');
+      } else {
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> โหมดในเครื่อง (กดตั้งค่าเพื่อเชื่อมชีต &amp; LINE)`;
+        if (dot) dot.classList.remove('hidden');
+      }
+    }
+
+    // ==================== USER INTERACTIONS ====================
+    function handleMonthChange(ym) {
+      appState.currentMonth = ym;
+      if (!appState.doneByMonth[ym]) appState.doneByMonth[ym] = {};
+      if (!appState.actualByMonth[ym]) appState.actualByMonth[ym] = {};
+      saveLocalState();
+      renderAll();
+      scheduleAutoSaveToCloud();
+    }
+
+    function openAddMonthPrompt() {
+      const latest = getAllMonths().slice(-1)[0] || '2026-12';
+      const [y, m] = latest.split('-').map(Number);
+      const nextDate = new Date(y, m, 1);
+      const suggested = `${nextDate.getFullYear()}-${pad2(nextDate.getMonth() + 1)}`;
+      const input = prompt('ระบุเดือนที่ต้องการเพิ่ม (รูปแบบ YYYY-MM เช่น 2027-01):', suggested);
+      if (!input) return;
+      const trimmed = input.trim();
+      if (!/^\d{4}-\d{2}$/.test(trimmed)) {
+        showToast('รูปแบบเดือนไม่ถูกต้อง กรุณาใส่เป็น YYYY-MM เช่น 2027-01', 'error');
+        return;
+      }
+      appState.currentMonth = trimmed;
+      if (!appState.doneByMonth[trimmed]) {
+        appState.doneByMonth[trimmed] = {};
+        appState.items.forEach(it => { appState.doneByMonth[trimmed][String(it.id)] = false; });
+      }
+      if (!appState.actualByMonth[trimmed]) appState.actualByMonth[trimmed] = {};
+      saveLocalState();
+      renderAll();
+      scheduleAutoSaveToCloud();
+      showToast(`เพิ่มและเปลี่ยนไปยังเดือน ${trimmed} แล้ว`, 'success');
+    }
+
+    function toggleItemPaid(id) {
+      const ym = appState.currentMonth;
+      if (!appState.doneByMonth[ym]) appState.doneByMonth[ym] = {};
+      const key = String(id);
+      appState.doneByMonth[ym][key] = !appState.doneByMonth[ym][key];
+      saveLocalState();
+      renderAll();
+      scheduleAutoSaveToCloud();
+      const item = appState.items.find(i => String(i.id) === key);
+      if (item) {
+        showToast(appState.doneByMonth[ym][key]
+          ? `✅ ติ๊กจ่ายแล้ว: ${item.name} (จะข้ามการแจ้งเตือนซ้ำอัตโนมัติ)`
+          : `⏳ เปลี่ยนเป็นค้างจ่าย: ${item.name}`, 'info');
+      }
+    }
+
+    function toggleItemNotify(id) {
+      const item = appState.items.find(i => String(i.id) === String(id));
+      if (!item) return;
+      item.notifyEnabled = item.notifyEnabled === false;
+      saveLocalState();
+      renderAll();
+      scheduleAutoSaveToCloud();
+      showToast(`${item.notifyEnabled ? '🔔 เปิด' : '🔕 ปิด'}แจ้งเตือน LINE สำหรับ ${item.name}`, 'info');
+    }
+
+    function quickEditActual(id) {
+      const item = appState.items.find(i => String(i.id) === String(id));
+      if (!item) return;
+      const ym = appState.currentMonth;
+      const currentVal = (appState.actualByMonth[ym] || {})[String(id)];
+      const curAmt = currentVal !== undefined ? currentVal : item.budget;
+      const ans = prompt(`ระบุยอดจ่ายจริงของ "${item.name}" ประจำเดือน ${ym} (บาท)\n(ลบว่างเพื่อกลับไปใช้งบตั้งต้น ${item.budget} บาท):`, String(curAmt));
+      if (ans === null) return;
+      if (!appState.actualByMonth[ym]) appState.actualByMonth[ym] = {};
+      if (ans.trim() === '') {
+        delete appState.actualByMonth[ym][String(id)];
+      } else {
+        const num = Number(ans.replace(/,/g, '').trim());
+        if (isNaN(num) || num < 0) {
+          showToast('กรุณากรอกตัวเลขที่ถูกต้อง', 'error');
+          return;
+        }
+        appState.actualByMonth[ym][String(id)] = num;
+      }
+      saveLocalState();
+      renderAll();
+      scheduleAutoSaveToCloud();
+      showToast(`อัปเดตยอดเดือน ${ym} ของ ${item.name} เรียบร้อย`, 'success');
+    }
+
+    function selectScheduleDay(day) {
+      previewSelection.mode = 'day';
+      previewSelection.day = Number(day);
+      renderScheduleCards();
+      renderLinePreview();
+    }
+
+    function selectPreviewMode(mode) {
+      previewSelection.mode = mode;
+      renderScheduleCards();
+      renderLinePreview();
+    }
+
+    function setPreviewSlot(slot) {
+      previewSelection.slot = slot;
+      renderLinePreview();
+    }
+
+    function switchMainTab(tab) {
+      ['checklist', 'history', 'logs'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('panel' + cap).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tabBtn' + cap);
+        btn.classList.toggle('active', t === tab);
+        btn.classList.toggle('text-muted', t !== tab);
+      });
+    }
+
+    // ==================== ADD / EDIT ITEM MODAL ====================
+    function openItemModal(editId) {
+      const modal = document.getElementById('itemModal');
+      document.getElementById('actualMonthLabel').textContent = appState.currentMonth;
+      if (editId !== undefined) {
+        const item = appState.items.find(i => String(i.id) === String(editId));
+        if (!item) return;
+        document.getElementById('itemModalTitle').textContent = 'แก้ไขรายการรายจ่าย';
+        document.getElementById('editItemId').value = String(item.id);
+        document.getElementById('fieldName').value = item.name;
+        document.getElementById('fieldCategory').value = item.category || '';
+        document.getElementById('fieldBudget').value = item.budget;
+        document.getElementById('fieldNotifyDay').value = item.notifyDay || 1;
+        document.getElementById('fieldDueLabel').value = item.dueLabel || ('วันที่ ' + (item.notifyDay || 1));
+        const actual = (appState.actualByMonth[appState.currentMonth] || {})[String(item.id)];
+        document.getElementById('fieldActual').value = actual !== undefined ? actual : '';
+        document.getElementById('fieldNotifyEnabled').checked = item.notifyEnabled !== false;
+      } else {
+        document.getElementById('itemModalTitle').textContent = 'เพิ่มรายการรายจ่ายใหม่';
+        document.getElementById('editItemId').value = '';
+        document.getElementById('itemForm').reset();
+        document.getElementById('fieldNotifyDay').value = 1;
+        document.getElementById('fieldDueLabel').value = 'วันที่ 1';
+        document.getElementById('fieldNotifyEnabled').checked = true;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeItemModal() {
+      const modal = document.getElementById('itemModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function syncDueLabelFromDay() {
+      const d = Number(document.getElementById('fieldNotifyDay').value);
+      if (d >= 1 && d <= 31) {
+        document.getElementById('fieldDueLabel').value = 'วันที่ ' + d;
+      }
+    }
+
+    function saveItemForm(ev) {
+      ev.preventDefault();
+      const editId = document.getElementById('editItemId').value;
+      const name = document.getElementById('fieldName').value.trim();
+      const category = document.getElementById('fieldCategory').value.trim() || 'อื่นๆ';
+      const budget = Number(document.getElementById('fieldBudget').value || 0);
+      const notifyDay = Math.max(1, Math.min(31, Number(document.getElementById('fieldNotifyDay').value || 1)));
+      const dueLabel = document.getElementById('fieldDueLabel').value.trim() || ('วันที่ ' + notifyDay);
+      const notifyEnabled = document.getElementById('fieldNotifyEnabled').checked;
+      const actualRaw = document.getElementById('fieldActual').value.trim();
+
+      let targetId;
+      if (editId) {
+        const item = appState.items.find(i => String(i.id) === String(editId));
+        if (item) {
+          item.name = name;
+          item.category = category;
+          item.budget = budget;
+          item.notifyDay = notifyDay;
+          item.dueLabel = dueLabel;
+          item.notifyEnabled = notifyEnabled;
+          targetId = item.id;
+        }
+      } else {
+        targetId = Date.now();
+        appState.items.push({ id: targetId, name, budget, dueLabel, notifyDay, notifyEnabled, category });
+      }
+
+      const ym = appState.currentMonth;
+      if (!appState.actualByMonth[ym]) appState.actualByMonth[ym] = {};
+      if (actualRaw !== '' && !isNaN(Number(actualRaw))) {
+        appState.actualByMonth[ym][String(targetId)] = Number(actualRaw);
+      } else if (editId) {
+        delete appState.actualByMonth[ym][String(targetId)];
+      }
+
+      saveLocalState();
+      closeItemModal();
+      renderAll();
+      scheduleAutoSaveToCloud();
+      showToast(`บันทึกรายการ "${name}" (เตือนวันที่ ${notifyDay}) เรียบร้อยแล้ว`, 'success');
+    }
+
+    function deleteItem(id) {
+      const item = appState.items.find(i => String(i.id) === String(id));
+      if (!item) return;
+      if (!confirm(`ยืนยันการลบรายการ "${item.name}" ออกจากระบบ?`)) return;
+      appState.items = appState.items.filter(i => String(i.id) !== String(id));
+      saveLocalState();
+      renderAll();
+      scheduleAutoSaveToCloud();
+      showToast(`ลบรายการ "${item.name}" แล้ว`, 'info');
+    }
+
+    // ==================== CLOUD API (GOOGLE APPS SCRIPT) ====================
+    function scheduleAutoSaveToCloud() {
+      if (!uiConfig.apiUrl) return;
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => { saveStateToCloud(false); }, 900);
+    }
+
+    async function syncFromCloud(showMessage) {
+      const url = (uiConfig.apiUrl || '').trim();
+      if (!url) {
+        if (showMessage) {
+          showToast('กรุณาใส่ Google Apps Script Web App URL ในหน้าต่างตั้งค่าก่อนครับ', 'info');
+          openSettingsModal();
+        }
+        return;
+      }
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=load&_t=${Date.now()}`);
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message || 'โหลดข้อมูลไม่สำเร็จ');
+        if (json.state && Array.isArray(json.state.items) && json.state.items.length > 0) {
+          appState = normalizeClientState(json.state);
+          saveLocalState();
+        }
+        lineLogs = Array.isArray(json.recentLogs) ? json.recentLogs : [];
+        cloudStatus = {
+          connected: true,
+          lineConfigured: Boolean(json.lineConfigured),
+          lineMode: json.lineMode || 'broadcast',
+          triggers: json.triggers || null,
+          serverTime: json.serverTime || ''
+        };
+        document.getElementById('lastSyncText').textContent = `ซิงก์ล่าสุด: ${json.serverTime || new Date().toLocaleTimeString('th-TH')}`;
+        hydrateSettingsInputs();
+        renderAll();
+        if (showMessage) showToast('✅ โหลดข้อมูลล่าสุดจาก Google Sheets เรียบร้อยแล้ว', 'success');
+      } catch (err) {
+        cloudStatus.connected = false;
+        updateSyncBadge();
+        if (showMessage) showToast('ไม่สามารถเชื่อมต่อ Apps Script ได้: ' + err.message, 'error');
+      }
+    }
+
+    async function saveStateToCloud(showMessage) {
+      const url = (uiConfig.apiUrl || '').trim();
+      if (!url) {
+        if (showMessage) {
+          showToast('ยังไม่ได้ใส่ Web App URL — บันทึกไว้ในเบราว์เซอร์แล้ว เปิดหน้าต่างตั้งค่าเพื่อเชื่อม Google Sheets', 'info');
+          openSettingsModal();
+        }
+        return;
+      }
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveState', state: appState })
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message || 'บันทึกไม่สำเร็จ');
+        cloudStatus.connected = true;
+        cloudStatus.lineConfigured = Boolean(json.lineConfigured);
+        if (json.triggers) cloudStatus.triggers = json.triggers;
+        document.getElementById('lastSyncText').textContent = `บันทึกลงชีตแล้ว: ${json.updatedAt || ''}`;
+        updateSyncBadge();
+        if (showMessage) showToast('☁️ บันทึกข้อมูลลง Google Sheets ทุกแท็บสำเร็จ!', 'success');
+      } catch (err) {
+        if (showMessage) showToast('บันทึกขึ้นชีตไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    async function verifyApiConnection() {
+      saveLocalUiConfig();
+      const statusEl = document.getElementById('apiVerifyStatus');
+      if (!uiConfig.apiUrl) {
+        statusEl.textContent = '⚠️ กรุณาวางลิงก์ Web App URL (.../exec) ก่อนครับ';
+        return;
+      }
+      statusEl.textContent = '⏳ กำลังทดสอบเชื่อมต่อ Google Apps Script...';
+      try {
+        const res = await fetch(`${uiConfig.apiUrl}${uiConfig.apiUrl.includes('?') ? '&' : '?'}action=ping&_t=${Date.now()}`);
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message || 'เชื่อมต่อไม่สำเร็จ');
+        cloudStatus.connected = true;
+        cloudStatus.lineConfigured = Boolean(json.lineConfigured);
+        cloudStatus.lineMode = json.lineMode || 'broadcast';
+        cloudStatus.triggers = json.triggers || null;
+        statusEl.textContent = `✅ เชื่อมต่อสำเร็จ (${json.spreadsheetName} • ${json.version}) • LINE: ${json.lineConfigured ? 'พร้อมใช้งาน' : 'รอใส่ Token'} • Trigger: ${json.triggers?.totalActive || 0} รายการ`;
+        updateSyncBadge();
+        await syncFromCloud(false);
+        showToast('✅ เชื่อมต่อ Google Apps Script สำเร็จ!', 'success');
+      } catch (err) {
+        statusEl.textContent = '❌ เชื่อมต่อไม่สำเร็จ: ' + err.message;
+        showToast('ทดสอบเชื่อมต่อไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    async function pushLineConfigToCloud() {
+      saveLocalUiConfig();
+      if (!uiConfig.apiUrl) {
+        showToast('กรุณาวางลิงก์ Web App URL ในข้อ 1 และทดสอบเชื่อมต่อก่อนครับ', 'error');
+        return;
+      }
+      try {
+        const res = await fetch(uiConfig.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'saveLineConfig',
+            lineToken: uiConfig.lineToken,
+            lineUserId: uiConfig.lineUserId,
+            reminderConfig: appState.reminderConfig,
+            setupTriggers: true
+          })
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message || 'บันทึกไม่สำเร็จ');
+        cloudStatus.connected = true;
+        cloudStatus.lineConfigured = Boolean(json.lineConfigured);
+        cloudStatus.lineMode = json.lineMode || 'broadcast';
+        cloudStatus.triggers = json.triggers || null;
+        updateSyncBadge();
+        renderLineLogs();
+        showToast('✅ บันทึก LINE Token และตั้งเวลาแจ้งเตือน 08:00 / 18:00 น. สำเร็จ!', 'success');
+      } catch (err) {
+        showToast('บันทึกการตั้งค่า LINE ไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    async function setupTriggersFromWeb() {
+      if (!uiConfig.apiUrl) {
+        showToast('กรุณาเชื่อมต่อ Google Apps Script Web App URL ก่อนครับ', 'info');
+        openSettingsModal();
+        return;
+      }
+      try {
+        const res = await fetch(uiConfig.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'setupTriggers' })
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message || 'ตั้ง Trigger ไม่สำเร็จ');
+        cloudStatus.triggers = json.triggers;
+        renderLineLogs();
+        showToast('⏰ ' + json.message, 'success');
+      } catch (err) {
+        showToast('ตั้ง Trigger ไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    async function sendTestLineFromWeb() {
+      if (!uiConfig.apiUrl) {
+        showToast('กรุณาใส่ Web App URL และคัดลอกโค้ดไป Deploy บน Google Apps Script ก่อนครับ', 'info');
+        openSettingsModal();
+        return;
+      }
+      try {
+        showToast('⏳ กำลังส่งข้อความทดสอบเข้า LINE OA...', 'info');
+        const res = await fetch(uiConfig.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'testLine' })
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message || 'ส่งไม่สำเร็จ');
+        showToast('✅ ส่งข้อความทดสอบเข้า LINE OA สำเร็จ! ตรวจสอบในแชท LINE ได้เลยครับ', 'success');
+        syncFromCloud(false);
+      } catch (err) {
+        const msg = String(err.message || err);
+        if (msg.includes('UrlFetchApp') || msg.includes('script.external_request')) {
+          showToast('❌ ยังไม่ได้อนุญาตสิทธิ์ส่ง LINE ใน Apps Script — เปิด Apps Script > เลือก setupExpenseLineTriggers > กด Run เพื่อกด Allow 1 ครั้งครับ', 'error');
+        } else {
+          showToast('❌ ส่ง LINE ไม่สำเร็จ: ' + msg, 'error');
+        }
+      }
+    }
+
+    async function sendSelectedReminderNow() {
+      if (!uiConfig.apiUrl) {
+        showToast('กรุณาเชื่อมต่อ Google Apps Script Web App URL ก่อนส่ง LINE ครับ', 'info');
+        openSettingsModal();
+        return;
+      }
+      try {
+        showToast('⏳ กำลังส่งแจ้งเตือนรายการค้างจ่ายเข้า LINE OA...', 'info');
+        const payload = {
+          action: 'sendReminderNow',
+          mode: previewSelection.mode === 'unpaid_all' ? 'unpaid_all' : 'day',
+          targetDay: previewSelection.mode === 'day' ? previewSelection.day : null,
+          targetYm: appState.currentMonth,
+          slot: previewSelection.slot,
+          isSimulation: false
+        };
+        const res = await fetch(uiConfig.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message || 'ส่งไม่สำเร็จ');
+        if (Array.isArray(json.recentLogs)) {
+          lineLogs = json.recentLogs;
+          renderLineLogs();
+        }
+        showToast((json.sent ? '✅ ' : 'ℹ️ ') + json.message, json.sent ? 'success' : 'info');
+      } catch (err) {
+        showToast('❌ ส่งแจ้งเตือนไม่สำเร็จ: ' + err.message, 'error');
+      }
+    }
+
+    // ==================== SETTINGS MODAL & CODE GENERATOR ====================
+    function openSettingsModal() {
+      hydrateSettingsInputs();
+      refreshGeneratedAppsScript();
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function hydrateSettingsInputs() {
+      document.getElementById('cfgApiUrl').value = uiConfig.apiUrl || '';
+      document.getElementById('cfgLineToken').value = uiConfig.lineToken || '';
+      document.getElementById('cfgLineUserId').value = uiConfig.lineUserId || '';
+      const cfg = appState.reminderConfig || DEFAULT_STATE.reminderConfig;
+      document.getElementById('cfgPrimaryHour').value = String(cfg.primaryHour ?? 8);
+      document.getElementById('cfgRepeatHour').value = String(cfg.repeatHour ?? 18);
+      document.getElementById('cfgRepeatEnabled').checked = cfg.repeatIfUnpaid !== false;
+    }
+
+    function onLineConfigInput() {
+      saveLocalUiConfig();
+      refreshGeneratedAppsScript();
+    }
+
+    function onReminderTimingChange() {
+      appState.reminderConfig = Object.assign({}, appState.reminderConfig || {}, {
+        enabled: true,
+        primaryHour: Number(document.getElementById('cfgPrimaryHour').value || 8),
+        repeatHour: Number(document.getElementById('cfgRepeatHour').value || 18),
+        repeatIfUnpaid: document.getElementById('cfgRepeatEnabled').checked,
+        timezone: 'Asia/Bangkok',
+        channel: 'LINE_OA'
+      });
+      saveLocalState();
+      renderKpis();
+      renderLinePreview();
+      refreshGeneratedAppsScript();
+      scheduleAutoSaveToCloud();
+    }
+
+    function refreshGeneratedAppsScript() {
+      const token = escapeJsSingle(uiConfig.lineToken || '');
+      const userId = escapeJsSingle(uiConfig.lineUserId || '');
+      const cfg = appState.reminderConfig || DEFAULT_STATE.reminderConfig;
+      const pHour = Number(cfg.primaryHour ?? 8);
+      const rHour = Number(cfg.repeatHour ?? 18);
+      document.getElementById('gasCodePreview').value = buildFullAppsScriptCode(token, userId, pHour, rHour);
+    }
+
+    function buildFullAppsScriptCode(token, userId, primaryHour, repeatHour) {
+      return [
+        "const SPREADSHEET_ID = '" + SPREADSHEET_ID + "';",
+        "const LINE_CHANNEL_ACCESS_TOKEN = '" + token + "';",
+        "const LINE_USER_ID = '" + userId + "';",
+        'const DEFAULT_PRIMARY_HOUR = ' + primaryHour + ';',
+        'const DEFAULT_REPEAT_HOUR = ' + repeatHour + ';',
+        "const TIMEZONE = 'Asia/Bangkok';",
+        "const APP_VERSION = '2.0-LINE';",
+        "const SHEET_APP_DB = 'AppDatabase';",
+        "const SHEET_SUMMARY = 'สรุปรายจ่ายรวม';",
+        "const SHEET_MATRIX = 'ตารางสรุปรายเดือน';",
+        "const SHEET_LINE = 'แจ้งเตือน_LINE';",
+        "const LOG_BANNER_PREFIX = '📜 ประวัติการส่งแจ้งเตือน LINE OA';",
+        '',
+        'function onOpen() {',
+        "  try { SpreadsheetApp.getUi().createMenu('💸 แจ้งเตือนรายจ่าย LINE')",
+        "    .addItem('⏰ ตั้งเวลาแจ้งเตือนอัตโนมัติ (08:00 & 18:00)', 'setupExpenseLineTriggers')",
+        "    .addItem('🔔 ทดสอบส่งข้อความเข้า LINE', 'sendTestLineFromMenu')",
+        "    .addItem('📨 ตรวจสอบและแจ้งเตือนของวันนี้ทันที', 'runManualTodayReminderFromMenu')",
+        '    .addSeparator()',
+        "    .addItem('🧪 ทดสอบจำลอง: วันที่ 1 (บ้าน/เน็ต/โทร)', 'testReminderDay1')",
+        "    .addItem('🧪 ทดสอบจำลอง: วันที่ 19 (ค่าน้ำ)', 'testReminderDay19')",
+        "    .addItem('🧪 ทดสอบจำลอง: วันที่ 25 (หนี้/ไฟ/Shopee)', 'testReminderDay25')",
+        '    .addSeparator()',
+        "    .addItem('🔄 ซิงก์ตารางทุกแท็บจาก AppDatabase', 'syncAllSheetsFromMenu')",
+        '    .addToUi(); } catch (e) {}',
+        '}',
+        '',
+        'function setupExpenseLineTriggers() {',
+        '  const ss = getTargetSpreadsheet_();',
+        '  const cfg = getReminderConfig_(loadStateFromSheet_(ss));',
+        '  const pH = clampHour_(cfg.primaryHour, DEFAULT_PRIMARY_HOUR);',
+        '  const rH = clampHour_(cfg.repeatHour, DEFAULT_REPEAT_HOUR);',
+        '  const repeatOn = cfg.repeatIfUnpaid !== false;',
+        '  ScriptApp.getProjectTriggers().forEach(function (t) {',
+        "    const fn = t.getHandlerFunction();",
+        "    if (fn === 'runMorningReminderTrigger' || fn === 'runEveningRepeatReminderTrigger') ScriptApp.deleteTrigger(t);",
+        '  });',
+        "  ScriptApp.newTrigger('runMorningReminderTrigger').timeBased().everyDays(1).atHour(pH).nearMinute(0).inTimezone(TIMEZONE).create();",
+        "  if (repeatOn) ScriptApp.newTrigger('runEveningRepeatReminderTrigger').timeBased().everyDays(1).atHour(rH).nearMinute(0).inTimezone(TIMEZONE).create();",
+        "  const msg = 'ตั้งเวลาแจ้งเตือนสำเร็จ: รอบเช้า ' + pad2_(pH) + ':00 น.' + (repeatOn ? (' และเตือนซ้ำ ' + pad2_(rH) + ':00 น.') : '');",
+        "  try { SpreadsheetApp.getUi().alert('✅ ' + msg); } catch (e) {}",
+        "  return { status: 'success', message: msg, triggers: getTriggerSummary_() };",
+        '}',
+        '',
+        "function runMorningReminderTrigger() { return checkAndNotifyExpenses_({ slot: 'MORNING', force: false, isSimulation: false }); }",
+        "function runEveningRepeatReminderTrigger() { return checkAndNotifyExpenses_({ slot: 'EVENING', force: false, isSimulation: false }); }",
+        "function sendTestLineFromMenu() { const r = sendTestLineMessage_(); showUiAlert_((r.status === 'success' ? '✅ ' : '❌ ') + r.message); }",
+        "function runManualTodayReminderFromMenu() { showUiAlert_(checkAndNotifyExpenses_({ slot: 'MANUAL', force: true }).message); }",
+        "function testReminderDay1() { showUiAlert_(checkAndNotifyExpenses_({ slot: 'SIMULATION', targetDay: 1, force: true, isSimulation: true }).message); }",
+        "function testReminderDay19() { showUiAlert_(checkAndNotifyExpenses_({ slot: 'SIMULATION', targetDay: 19, force: true, isSimulation: true }).message); }",
+        "function testReminderDay25() { showUiAlert_(checkAndNotifyExpenses_({ slot: 'SIMULATION', targetDay: 25, force: true, isSimulation: true }).message); }",
+        "function syncAllSheetsFromMenu() { const ss = getTargetSpreadsheet_(); syncAllPresentationSheets_(ss, loadStateFromSheet_(ss)); showUiAlert_('✅ ซิงก์ทุกแท็บแล้ว'); }",
+        '',
+        'function doGet(e) {',
+        '  try {',
+        '    const p = (e && e.parameter) ? e.parameter : {};',
+        "    const action = String(p.action || 'load').trim();",
+        '    const ss = getTargetSpreadsheet_();',
+        "    if (action === 'ping') return jsonOutput_({ status: 'success', version: APP_VERSION, spreadsheetId: ss.getId(), spreadsheetName: ss.getName(), lineConfigured: isLineConfigured_(), lineMode: getLineMode_(), triggers: getTriggerSummary_(), serverTime: formatNowThai_() });",
+        "    if (action === 'testLine') return jsonOutput_(sendTestLineMessage_());",
+        "    if (action === 'setupTriggers') return jsonOutput_(setupExpenseLineTriggers());",
+        "    if (action === 'checkReminders') return jsonOutput_(checkAndNotifyExpenses_({ slot: p.simulation === '1' ? 'SIMULATION' : 'MANUAL', mode: p.mode || (p.day ? 'day' : 'today'), targetDay: p.day ? Number(p.day) : null, targetYm: p.month || null, force: true, isSimulation: p.simulation === '1' }));",
+        "    return jsonOutput_({ status: 'success', version: APP_VERSION, spreadsheetId: ss.getId(), spreadsheetUrl: ss.getUrl(), state: loadStateFromSheet_(ss), lineConfigured: isLineConfigured_(), lineMode: getLineMode_(), triggers: getTriggerSummary_(), recentLogs: readRecentLineLogs_(ss, 20), serverTime: formatNowThai_() });",
+        "  } catch (err) { return jsonOutput_({ status: 'error', message: String(err.message || err) }); }",
+        '}',
+        '',
+        'function doPost(e) {',
+        '  const lock = LockService.getScriptLock();',
+        "  if (!lock.tryLock(15000)) return jsonOutput_({ status: 'error', message: 'ระบบกำลังบันทึกข้อมูล กรุณาลองใหม่' });",
+        '  try {',
+        "    const body = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');",
+        "    const action = String(body.action || 'saveState').trim();",
+        '    const ss = getTargetSpreadsheet_();',
+        "    if (action === 'saveState') { const incoming = normalizeState_(body.state || body); saveStateToAppDatabase_(ss, incoming); syncAllPresentationSheets_(ss, incoming); return jsonOutput_({ status: 'success', version: APP_VERSION, message: 'บันทึกสำเร็จ', updatedAt: formatNowThai_(), state: incoming, lineConfigured: isLineConfigured_(), triggers: getTriggerSummary_() }); }",
+        "    if (action === 'saveLineConfig') { const props = PropertiesService.getScriptProperties(); if (typeof body.lineToken === 'string' && body.lineToken.trim()) props.setProperty('LINE_CHANNEL_ACCESS_TOKEN', body.lineToken.trim()); if (typeof body.lineUserId === 'string') props.setProperty('LINE_USER_ID', body.lineUserId.trim()); const st = loadStateFromSheet_(ss); if (body.reminderConfig) { st.reminderConfig = Object.assign(getReminderConfig_(st), body.reminderConfig); saveStateToAppDatabase_(ss, st); syncLineScheduleSheet_(ss, st); } const trig = body.setupTriggers ? setupExpenseLineTriggers().triggers : getTriggerSummary_(); return jsonOutput_({ status: 'success', message: 'บันทึก LINE สำเร็จ', lineConfigured: isLineConfigured_(), lineMode: getLineMode_(), triggers: trig }); }",
+        "    if (action === 'setupTriggers') return jsonOutput_(setupExpenseLineTriggers());",
+        "    if (action === 'testLine') return jsonOutput_(sendTestLineMessage_());",
+        "    if (action === 'sendReminderNow') { const res = checkAndNotifyExpenses_({ slot: body.isSimulation ? 'SIMULATION' : (body.slot || 'MANUAL'), mode: body.mode || (body.targetDay ? 'day' : 'today'), targetDay: body.targetDay ? Number(body.targetDay) : null, targetYm: body.targetYm || null, force: true, isSimulation: Boolean(body.isSimulation) }); res.recentLogs = readRecentLineLogs_(ss, 20); return jsonOutput_(res); }",
+        "    return jsonOutput_({ status: 'error', message: 'Unknown action: ' + action });",
+        "  } catch (err) { return jsonOutput_({ status: 'error', message: String(err.message || err) }); } finally { lock.releaseLock(); }",
+        '}',
+        '',
+        'function checkAndNotifyExpenses_(opts) {',
+        '  opts = opts || {};',
+        '  const ss = getTargetSpreadsheet_();',
+        '  const state = loadStateFromSheet_(ss);',
+        '  syncOverridesFromLineSheet_(ss, state);',
+        '  const cfg = getReminderConfig_(state);',
+        "  if (cfg.enabled === false && !opts.force) return { status: 'success', sent: false, count: 0, message: 'ระบบแจ้งเตือนถูกปิดไว้' };",
+        '  const now = new Date();',
+        "  const todayStr = Utilities.formatDate(now, TIMEZONE, 'yyyy-MM-dd');",
+        "  const ym = opts.targetYm || Utilities.formatDate(now, TIMEZONE, 'yyyy-MM');",
+        "  const todayDay = Number(Utilities.formatDate(now, TIMEZONE, 'd'));",
+        '  const targetDay = opts.targetDay ? Number(opts.targetDay) : todayDay;',
+        "  const mode = String(opts.mode || 'today');",
+        "  const slot = String(opts.slot || 'MANUAL').toUpperCase();",
+        '  const props = PropertiesService.getScriptProperties();',
+        "  const dedupeKey = 'LINE_SENT_' + todayStr + '_' + slot;",
+        "  if (!opts.force && !opts.isSimulation && (slot === 'MORNING' || slot === 'EVENING') && props.getProperty(dedupeKey) === '1') return { status: 'success', sent: false, skippedDuplicate: true, count: 0, message: 'ส่งรอบนี้ไปแล้ววันนี้' };",
+        "  const pYm = ym.split('-');",
+        '  const lastDay = new Date(Number(pYm[0]), Number(pYm[1]), 0).getDate();',
+        '  const doneMap = (state.doneByMonth && state.doneByMonth[ym]) ? state.doneByMonth[ym] : {};',
+        '  const actualMap = (state.actualByMonth && state.actualByMonth[ym]) ? state.actualByMonth[ym] : {};',
+        '  const dueItems = [];',
+        '  (state.items || []).forEach(function (it) {',
+        '    if (it.notifyEnabled === false) return;',
+        '    const k = String(it.id);',
+        '    if (doneMap[k]) return;',
+        '    const nd = Number(it.notifyDay || parseDayFromLabel_(it.dueLabel) || 0);',
+        "    if (mode === 'unpaid_all') { dueItems.push(buildDueEntry_(it, actualMap[k], nd)); }",
+        '    else if (nd > 0 && Math.min(nd, lastDay) === targetDay) { dueItems.push(buildDueEntry_(it, actualMap[k], nd)); }',
+        '  });',
+        "  if (dueItems.length === 0) return { status: 'success', sent: false, count: 0, month: ym, targetDay: targetDay, message: 'ไม่มีรายการค้างจ่ายสำหรับรอบนี้' };",
+        '  const total = dueItems.reduce(function (a, b) { return a + b.amount; }, 0);',
+        '  const text = buildLineReminderText_({ slot: slot, mode: mode, currentYm: ym, targetDay: targetDay, isSimulation: Boolean(opts.isSimulation), items: dueItems, totalAmount: total, repeatHour: clampHour_(cfg.repeatHour, DEFAULT_REPEAT_HOUR), repeatIfUnpaid: cfg.repeatIfUnpaid !== false });',
+        '  const lineRes = pushLineMessage_(text);',
+        "  appendLineLog_(ss, { timestamp: formatNowThai_(), month: ym, slotLabel: getSlotLabelThai_(slot, cfg) + (opts.isSimulation ? ' [จำลองวันที่ ' + targetDay + ']' : ''), count: dueItems.length, itemNames: dueItems.map(function (i) { return i.name + ' (' + formatMoney_(i.amount) + ')'; }).join(', '), totalAmount: total, status: lineRes.status === 'success' ? '✅ ส่งสำเร็จ' : '❌ ส่งไม่สำเร็จ', detail: lineRes.message });",
+        "  if (lineRes.status === 'success' && !opts.isSimulation && (slot === 'MORNING' || slot === 'EVENING')) props.setProperty(dedupeKey, '1');",
+        "  return { status: lineRes.status, sent: lineRes.status === 'success', count: dueItems.length, totalAmount: total, message: lineRes.status === 'success' ? ('ส่งแจ้งเตือน LINE สำเร็จ ' + dueItems.length + ' รายการ (รวม ' + formatMoney_(total) + ' บาท)') : lineRes.message };",
+        '}',
+        '',
+        'function buildDueEntry_(it, actualVal, nd) {',
+        "  const hasA = actualVal !== undefined && actualVal !== null && actualVal !== '' && !isNaN(Number(actualVal));",
+        '  return { id: it.id, name: it.name, notifyDay: nd, amount: hasA ? Number(actualVal) : Number(it.budget || 0) };',
+        '}',
+        '',
+        'function buildLineReminderText_(ctx) {',
+        '  const dateLabel = formatThaiDayMonthYear_(ctx.currentYm, ctx.targetDay);',
+        '  const lines = [];',
+        "  if (ctx.slot === 'EVENING') { lines.push('⏰ แจ้งเตือนซ้ำรอบเย็น (' + pad2_(ctx.repeatHour) + ':00 น.) — ยังค้างจ่าย!'); lines.push('📅 กำหนดวันที่ ' + dateLabel); }",
+        "  else if (ctx.mode === 'unpaid_all') { lines.push('📋 สรุปรายการรายจ่ายที่ยังค้างจ่ายทั้งหมด'); lines.push('📅 ประจำเดือน ' + formatThaiMonthYear_(ctx.currentYm)); }",
+        "  else if (ctx.isSimulation) { lines.push('🧪 [ทดสอบจำลอง] แจ้งเตือนจ่ายรายจ่ายประจำเดือน'); lines.push('📅 รอบวันที่ ' + dateLabel); }",
+        "  else { lines.push('💸 แจ้งเตือนชำระรายจ่ายประจำเดือน'); lines.push('📅 วันที่ ' + dateLabel + ' • รอบเช้า'); }",
+        "  lines.push('━━━━━━━━━━━━━━━━');",
+        '  ctx.items.forEach(function (it, idx) {',
+        "    const tag = (ctx.mode === 'unpaid_all' && it.notifyDay) ? ' [วันที่ ' + it.notifyDay + ']' : '';",
+        "    lines.push((idx + 1) + '. ' + it.name + tag + ' — ' + formatMoney_(it.amount) + ' บาท');",
+        '  });',
+        "  lines.push('━━━━━━━━━━━━━━━━');",
+        "  lines.push('💰 รวมยอดค้างจ่าย: ' + formatMoney_(ctx.totalAmount) + ' บาท (' + ctx.items.length + ' รายการ)');",
+        "  if (ctx.slot === 'MORNING' && ctx.repeatIfUnpaid) lines.push('✅ เมื่อจ่ายแล้วอย่าลืมติ๊กในเว็บ เพื่อปิดการเตือนซ้ำรอบ ' + pad2_(ctx.repeatHour) + ':00 น.');",
+        "  else if (ctx.slot === 'EVENING') lines.push('⚠️ กรุณาชำระและติ๊ก \"จ่ายแล้ว\" ในหน้าเว็บหลังโอนเรียบร้อยครับ');",
+        "  return lines.join('\\n');",
+        '}',
+        '',
+        'function sendTestLineMessage_() {',
+        '  const ss = getTargetSpreadsheet_();',
+        '  const nowStr = formatNowThai_();',
+        '  const state = loadStateFromSheet_(ss);',
+        '  const cfg = getReminderConfig_(state);',
+        "  const text = ['✅ ทดสอบระบบแจ้งเตือน My Expense Planner สำเร็จ!', '🕒 เวลาทดสอบ: ' + nowStr + ' น.', '━━━━━━━━━━━━━━━━', '• วันที่ 1: ค่าบ้าน, ค่าเน็ต 3BB, ค่าโทรศัพท์รายเดือน', '• วันที่ 19: ค่าน้ำ', '• วันที่ 25: หนี้, ค่าไฟฟ้า, ค่า Shopee', '⏰ เวลาแจ้งเตือน: ' + pad2_(clampHour_(cfg.primaryHour, DEFAULT_PRIMARY_HOUR)) + ':00 น. (เตือนซ้ำ ' + pad2_(clampHour_(cfg.repeatHour, DEFAULT_REPEAT_HOUR)) + ':00 น. หากยังค้างจ่าย)'].join('\\n');",
+        '  const res = pushLineMessage_(text);',
+        "  appendLineLog_(ss, { timestamp: nowStr, month: state.currentMonth || '', slotLabel: '🔔 ทดสอบการเชื่อมต่อ', count: 0, itemNames: 'ทดสอบส่ง LINE OA', totalAmount: 0, status: res.status === 'success' ? '✅ ส่งสำเร็จ' : '❌ ส่งไม่สำเร็จ', detail: res.message });",
+        '  return res;',
+        '}',
+        '',
+        'function pushLineMessage_(text) {',
+        '  const c = getLineCredentials_();',
+        "  if (!c.token) return { status: 'error', httpCode: 0, mode: c.mode, message: 'ยังไม่ได้ใส่ LINE_CHANNEL_ACCESS_TOKEN' };",
+        "  const useB = (!c.userId || c.userId.toUpperCase() === 'BROADCAST');",
+        "  const url = useB ? 'https://api.line.me/v2/bot/message/broadcast' : 'https://api.line.me/v2/bot/message/push';",
+        "  const payload = useB ? { messages: [{ type: 'text', text: text }] } : { to: c.userId, messages: [{ type: 'text', text: text }] };",
+        "  const resp = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + c.token }, payload: JSON.stringify(payload), muteHttpExceptions: true });",
+        '  const code = resp.getResponseCode();',
+        "  if (code >= 200 && code < 300) return { status: 'success', httpCode: code, mode: useB ? 'broadcast' : 'push', message: 'ส่งข้อความเข้า LINE OA สำเร็จ' };",
+        "  return { status: 'error', httpCode: code, mode: useB ? 'broadcast' : 'push', message: 'LINE API Error (' + code + '): ' + resp.getContentText('UTF-8') };",
+        '}',
+        '',
+        'function getTargetSpreadsheet_() { return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID); }',
+        "function loadStateFromSheet_(ss) { const s = ss.getSheetByName(SHEET_APP_DB); if (!s) return normalizeState_({}); const raw = String(s.getRange('A2').getValue() || '').trim(); try { return normalizeState_(JSON.parse(raw)); } catch (e) { return normalizeState_({}); } }",
+        "function saveStateToAppDatabase_(ss, st) { let s = ss.getSheetByName(SHEET_APP_DB); if (!s) { s = ss.insertSheet(SHEET_APP_DB); s.getRange('A1:B1').setValues([['JSON_STATE','LAST_UPDATED']]); } s.getRange('A2:B2').setValues([[JSON.stringify(st), formatNowThai_()]]); }",
+        'function normalizeState_(raw) {',
+        "  const nowYm = Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM');",
+        '  const items = Array.isArray(raw.items) ? raw.items.map(function (it) { const nd = Number(it.notifyDay || parseDayFromLabel_(it.dueLabel) || 1); return { id: it.id, name: String(it.name || "").trim(), budget: Number(it.budget || 0), dueLabel: String(it.dueLabel || ("วันที่ " + nd)).trim(), notifyDay: Math.max(1, Math.min(31, nd)), notifyEnabled: it.notifyEnabled !== false, category: String(it.category || "อื่นๆ").trim() }; }) : [];',
+        "  return { currentMonth: String(raw.currentMonth || nowYm), items: items, doneByMonth: raw.doneByMonth || {}, actualByMonth: raw.actualByMonth || {}, reminderConfig: Object.assign({ enabled: true, primaryHour: DEFAULT_PRIMARY_HOUR, repeatHour: DEFAULT_REPEAT_HOUR, repeatIfUnpaid: true, timezone: TIMEZONE, channel: 'LINE_OA' }, raw.reminderConfig || {}) };",
+        '}',
+        'function syncOverridesFromLineSheet_(ss, state) {',
+        '  const s = ss.getSheetByName(SHEET_LINE); if (!s || s.getLastRow() < 3) return;',
+        '  const vals = s.getRange(3, 1, Math.min(s.getLastRow() - 2, 100), 8).getValues();',
+        '  const byId = {}; (state.items || []).forEach(function (i) { byId[String(i.id)] = i; });',
+        '  for (let i = 0; i < vals.length; i++) {',
+        "    const id = String(vals[i][0] || '').trim(); if (!id || id.indexOf('📌') === 0 || id.indexOf('📜') === 0) break;",
+        '    const it = byId[id]; if (!it) continue;',
+        "    const d = Number(vals[i][4]); if (d >= 1 && d <= 31) { it.notifyDay = d; it.dueLabel = 'วันที่ ' + d; }",
+        "    const st = String(vals[i][7] || '').trim(); if (st === 'ปิดใช้งาน') it.notifyEnabled = false; else if (st === 'เปิดใช้งาน') it.notifyEnabled = true;",
+        '  }',
+        '}',
+        'function syncAllPresentationSheets_(ss, st) {',
+        '  const nowStr = formatNowThai_(); const curYm = st.currentMonth; const months = getAllSortedMonths_(st, curYm);',
+        '  syncSummarySheet_(ss, st, curYm, months, nowStr); syncMonthlySheet_(ss, st, curYm, nowStr); syncMatrixSheet_(ss, st, months, nowStr); syncLineScheduleSheet_(ss, st, nowStr);',
+        '}',
+        'function syncSummarySheet_(ss, st, ym, months, nowStr) {',
+        '  let s = ss.getSheetByName(SHEET_SUMMARY) || ss.insertSheet(SHEET_SUMMARY);',
+        '  const items = st.items || []; const dm = st.doneByMonth[ym] || {}; const am = st.actualByMonth[ym] || {};',
+        "  const rows = [['💸 สรุปรายการรายจ่ายประจำเดือน: ' + ym, 'อัปเดตล่าสุด: ' + nowStr, '', '', '', '', '', '', '', ''], ['สถานะ (' + ym + ')', 'รายการรายจ่าย', 'กำหนดชำระ', 'หมวดหมู่', 'งบตั้งต้น/เดือน (บาท)', 'ยอดต้องจ่ายเดือนนี้ (บาท)', 'จ่ายแล้วเดือนนี้ (บาท)', 'ค้างจ่ายเดือนนี้ (บาท)', 'จำนวนเดือนที่จ่ายแล้ว', 'ยอดจ่ายสะสมทุกเดือน (บาท)']];",
+        '  items.forEach(function (it) {',
+        '    const k = String(it.id); const paid = Boolean(dm[k]); const due = getItemAmountForMonth_(it, am[k]);',
+        '    let pm = 0, acc = 0; months.forEach(function (m) { if ((st.doneByMonth[m] || {})[k]) { pm++; acc += getItemAmountForMonth_(it, (st.actualByMonth[m] || {})[k]); } });',
+        "    rows.push([paid ? '✅ จ่ายแล้ว' : '⏳ ค้างจ่าย', it.name, it.dueLabel || ('วันที่ ' + it.notifyDay), it.category || '', Number(it.budget || 0), due, paid ? due : 0, paid ? 0 : due, pm, acc]);",
+        '  });',
+        "  if (items.length > 0) { const lr = 2 + items.length; rows.push(['📌 สรุปยอดรวมทั้งหมด','','','','=SUM(E3:E'+lr+')','=SUM(F3:F'+lr+')','=SUM(G3:G'+lr+')','=SUM(H3:H'+lr+')','=MAX(I3:I'+lr+')','=SUM(J3:J'+lr+')']); }",
+        "  rows.push(['','','','','','','','','',''], ['','','','','','','','','',''], ['📅 ตารางสรุปประวัติรายจ่ายแยกตามเดือน (Monthly Expense Summary)','','','','','','','','',''], ['เดือน (YYYY-MM)','รายการที่จ่ายแล้ว','จำนวนรายการทั้งหมด','งบตั้งต้นรวม (บาท)','ยอดต้องจ่ายทั้งเดือน (บาท)','จ่ายสำเร็จแล้ว (บาท)','ค้างจ่าย (บาท)','ความคืบหน้า (%)','สถานะประจำเดือน','']);",
+        '  const hs = rows.length + 1;',
+        '  months.forEach(function (m) { const d = st.doneByMonth[m] || {}; const a = st.actualByMonth[m] || {}; let pc=0,bs=0,ds=0,ps=0; items.forEach(function (it) { const due = getItemAmountForMonth_(it, a[String(it.id)]); bs += Number(it.budget||0); ds += due; if (d[String(it.id)]) { pc++; ps += due; } }); const pct = ds > 0 ? (ps/ds)*100 : 0; rows.push([m, pc, items.length, bs, ds, ps, ds-ps, pct, pc===items.length && items.length>0 ? "✅ จ่ายครบทุกรายการ" : "🔄 จ่ายแล้วบางส่วน ("+pc+"/"+items.length+")", ""]); });',
+        "  if (months.length > 0) { const he = hs + months.length - 1; const tr = he + 1; rows.push(['🏆 รวมสะสมทุกเดือน ('+months.length+' เดือน)','=SUM(B'+hs+':B'+he+')','=SUM(C'+hs+':C'+he+')','=SUM(D'+hs+':D'+he+')','=SUM(E'+hs+':E'+he+')','=SUM(F'+hs+':F'+he+')','=SUM(G'+hs+':G'+he+')','=IF(E'+tr+'>0,(F'+tr+'/E'+tr+')*100,0)','รวมรายจ่ายสะสมสุทธิ','']); }",
+        '  s.clearContents(); s.getRange(1, 1, rows.length, 10).setValues(rows);',
+        '}',
+        'function syncMonthlySheet_(ss, st, ym, nowStr) {',
+        "  let s = ss.getSheetByName('เดือน_' + ym) || ss.insertSheet('เดือน_' + ym);",
+        '  const items = st.items || []; const dm = st.doneByMonth[ym] || {}; const am = st.actualByMonth[ym] || {};',
+        "  const rows = [['📋 บันทึกรายจ่ายประจำเดือน: ' + ym, 'อัปเดตล่าสุด: ' + nowStr, '', '', '', '', '', ''], ['สถานะการจ่าย','รายการรายจ่าย','กำหนดชำระ','หมวดหมู่','งบตั้งต้น (บาท)','ยอดต้องจ่ายเดือนนี้ (บาท)','จ่ายแล้วจริง (บาท)','ยอดค้างจ่าย (บาท)']];",
+        "  items.forEach(function (it) { const k = String(it.id); const paid = Boolean(dm[k]); const due = getItemAmountForMonth_(it, am[k]); rows.push([paid ? '✅ จ่ายแล้ว' : '⏳ ค้างจ่าย', it.name, it.dueLabel || ('วันที่ ' + it.notifyDay), it.category || '', Number(it.budget || 0), due, paid ? due : 0, paid ? 0 : due]); });",
+        "  if (items.length > 0) { const lr = 2 + items.length; rows.push(['📌 สรุปยอดประจำเดือน ' + ym,'','','','=SUM(E3:E'+lr+')','=SUM(F3:F'+lr+')','=SUM(G3:G'+lr+')','=SUM(H3:H'+lr+')']); }",
+        '  s.clearContents(); s.getRange(1, 1, rows.length, 8).setValues(rows);',
+        '}',
+        'function syncMatrixSheet_(ss, st, months, nowStr) {',
+        '  let s = ss.getSheetByName(SHEET_MATRIX) || ss.insertSheet(SHEET_MATRIX);',
+        '  const items = st.items || []; const cols = 6 + months.length; const tRow = new Array(cols).fill(""); tRow[0] = "📊 ตารางบันทึกยอดจ่ายจริงรายเดือนแยกตามรายการ (Monthly Expense Matrix)"; tRow[1] = "อัปเดตล่าสุด: " + nowStr;',
+        "  const rows = [tRow, ['รายการรายจ่าย','กำหนดชำระ','หมวดหมู่','งบตั้งต้น/เดือน (บาท)'].concat(months).concat(['จำนวนเดือนที่จ่าย','รวมจ่ายสะสม (บาท)'])];",
+        '  items.forEach(function (it) { const k = String(it.id); let pc=0,acc=0; const mv = months.map(function (m) { if ((st.doneByMonth[m]||{})[k]) { const a = getItemAmountForMonth_(it, (st.actualByMonth[m]||{})[k]); pc++; acc+=a; return a; } return 0; }); rows.push([it.name, it.dueLabel || ("วันที่ "+it.notifyDay), it.category||"", Number(it.budget||0)].concat(mv).concat([pc, acc])); });',
+        "  if (items.length > 0) { const lr = 2 + items.length; const sr = ['📌 รวมยอดจ่ายแต่ละเดือน (บาท)','','','=SUM(D3:D'+lr+')']; for (let m=0;m<months.length;m++) { const c = colToLetter_(5+m); sr.push('=SUM('+c+'3:'+c+lr+')'); } sr.push('=MAX('+colToLetter_(5+months.length)+'3:'+colToLetter_(5+months.length)+lr+')', '=SUM('+colToLetter_(6+months.length)+'3:'+colToLetter_(6+months.length)+lr+')'); rows.push(sr); }",
+        '  s.clearContents(); s.getRange(1, 1, rows.length, cols).setValues(rows);',
+        '}',
+        'function syncLineScheduleSheet_(ss, st, nowStr) {',
+        '  nowStr = nowStr || formatNowThai_(); let s = ss.getSheetByName(SHEET_LINE) || ss.insertSheet(SHEET_LINE);',
+        '  const logs = readRecentLineLogs_(ss, 200); const cfg = getReminderConfig_(st);',
+        "  const pT = pad2_(clampHour_(cfg.primaryHour, DEFAULT_PRIMARY_HOUR)) + ':00 น.';",
+        "  const rT = cfg.repeatIfUnpaid !== false ? (pad2_(clampHour_(cfg.repeatHour, DEFAULT_REPEAT_HOUR)) + ':00 น.') : 'ปิดเตือนซ้ำ';",
+        '  const sorted = (st.items || []).slice().sort(function (a, b) { return (Number(a.notifyDay)||99) - (Number(b.notifyDay)||99); });',
+        "  const rows = [['🔔 ตารางตั้งค่าการแจ้งเตือนผ่าน LINE OA (รายจ่ายประจำเดือน)','','','','','','รอบเตือน: '+pT+' / '+rT,'','','อัปเดตล่าสุด: '+nowStr], ['รหัสรายการ','รายการรายจ่าย','หมวดหมู่','งบตั้งต้น (บาท)','วันแจ้งเตือน (ทุกเดือน)','รอบเช้า','รอบเตือนซ้ำ (หากค้างจ่าย)','สถานะแจ้งเตือน','สถานะเดือนปัจจุบัน','หมายเหตุ']];",
+        '  const sumLr = Math.max(3, 2 + (st.items||[]).length); const days = [];',
+        '  sorted.forEach(function (it, idx) { const r = 3 + idx; const d = Number(it.notifyDay||1); if (days.indexOf(d)===-1) days.push(d); rows.push([String(it.id), it.name, it.category||"", Number(it.budget||0), d, pT, rT, it.notifyEnabled!==false ? "เปิดใช้งาน" : "ปิดใช้งาน", "=IFERROR(INDEX(\'" + SHEET_SUMMARY + "\'!$A$3:$A$" + sumLr + ", MATCH(B"+r+", \'" + SHEET_SUMMARY + "\'!$B$3:$B$" + sumLr + ", 0)), \\\"-\\\")", "เตือนทุกวันที่ " + d + " ของเดือน"]); });',
+        "  const er = 2 + sorted.length; rows.push(['📌 สรุป','=COUNTA(B3:B'+er+')&\" รายการ\"','','=SUM(D3:D'+er+')','วันที่ '+days.join(', '),pT,rT,'=COUNTIF(H3:H'+er+',\"เปิดใช้งาน\")&\" เปิดใช้งาน\"','=COUNTIF(I3:I'+er+',\"*ค้างจ่าย*\")&\" ค้างจ่าย\"','แจ้งเตือนเฉพาะรายการที่ยังไม่ติ๊กจ่าย']);",
+        "  rows.push(['','','','','','','','','',''], [LOG_BANNER_PREFIX + ' (LINE Notification Log)','','','','','','','','',''], ['วัน-เวลาที่ส่ง','เดือนอ้างอิง','รอบแจ้งเตือน','จำนวนรายการ','รายการที่แจ้งเตือน','ยอดค้างจ่ายรวม (บาท)','สถานะการส่ง','รายละเอียดเพิ่มเติม','','']);",
+        "  logs.forEach(function (l) { rows.push([l.timestamp, l.month, l.slotLabel, l.count, l.itemNames, l.totalAmount, l.status, l.detail, '', '']); });",
+        '  s.clearContents(); s.getRange(1, 1, rows.length, 10).setValues(rows);',
+        '}',
+        'function appendLineLog_(ss, e) { let s = ss.getSheetByName(SHEET_LINE); if (!s) { syncLineScheduleSheet_(ss, loadStateFromSheet_(ss)); s = ss.getSheetByName(SHEET_LINE); } const hr = findLogHeaderRow_(s); const at = hr > 0 ? hr + 1 : s.getLastRow() + 1; if (at <= s.getMaxRows()) s.insertRowBefore(at); else s.insertRowAfter(s.getMaxRows()); s.getRange(at, 1, 1, 8).setValues([[e.timestamp, e.month, e.slotLabel, e.count, e.itemNames, e.totalAmount, e.status, e.detail]]); }',
+        'function readRecentLineLogs_(ss, lim) { const s = ss.getSheetByName(SHEET_LINE); if (!s) return []; const hr = findLogHeaderRow_(s); if (hr <= 0 || s.getLastRow() <= hr) return []; const n = Math.min(lim || 20, s.getLastRow() - hr); return s.getRange(hr + 1, 1, n, 8).getValues().filter(function (r) { return String(r[0]||"").trim()!==""; }).map(function (r) { return { timestamp: String(r[0]), month: String(r[1]), slotLabel: String(r[2]), count: Number(r[3]||0), itemNames: String(r[4]), totalAmount: Number(r[5]||0), status: String(r[6]), detail: String(r[7]) }; }); }',
+        'function findLogHeaderRow_(s) { const lr = s.getLastRow(); if (lr < 1) return -1; const col = s.getRange(1, 1, lr, 1).getValues(); for (let i=0;i<col.length;i++) { if (String(col[i][0]||"").indexOf(LOG_BANNER_PREFIX) === 0) return i + 2; } return -1; }',
+        "function getLineCredentials_() { const p = PropertiesService.getScriptProperties(); const t = String(LINE_CHANNEL_ACCESS_TOKEN || p.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim(); const u = String(LINE_USER_ID || p.getProperty('LINE_USER_ID') || '').trim(); return { token: t, userId: u, mode: (!u || u.toUpperCase()==='BROADCAST') ? 'broadcast' : 'push' }; }",
+        'function isLineConfigured_() { return Boolean(getLineCredentials_().token); }',
+        'function getLineMode_() { return getLineCredentials_().mode; }',
+        'function getReminderConfig_(st) { return Object.assign({ enabled: true, primaryHour: DEFAULT_PRIMARY_HOUR, repeatHour: DEFAULT_REPEAT_HOUR, repeatIfUnpaid: true }, (st && st.reminderConfig) || {}); }',
+        "function getTriggerSummary_() { try { let m=false,e=false; ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction()==='runMorningReminderTrigger') m=true; if (t.getHandlerFunction()==='runEveningRepeatReminderTrigger') e=true; }); return { morningActive: m, eveningActive: e, totalActive: (m?1:0)+(e?1:0) }; } catch (err) { return { morningActive: false, eveningActive: false, totalActive: 0 }; } }",
+        'function getAllSortedMonths_(st, cur) { const o = {}; if (cur) o[cur]=1; Object.keys(st.doneByMonth||{}).forEach(function (k){o[k]=1;}); Object.keys(st.actualByMonth||{}).forEach(function (k){o[k]=1;}); return Object.keys(o).sort(); }',
+        "function getItemAmountForMonth_(it, a) { return (a !== undefined && a !== null && a !== '' && !isNaN(Number(a))) ? Number(a) : Number(it.budget || 0); }",
+        'function parseDayFromLabel_(l) { const m = String(l||"").match(/(\\d{1,2})/); return m ? Number(m[1]) : 0; }',
+        'function clampHour_(v, fb) { const n = Number(v); return isNaN(n) ? fb : Math.max(0, Math.min(23, Math.floor(n))); }',
+        "function pad2_(n) { return (n < 10 ? '0' : '') + n; }",
+        "function formatMoney_(n) { return Number(n||0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }",
+        "function formatNowThai_() { return Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd HH:mm:ss'); }",
+        "function formatThaiMonthYear_(ym) { const m = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.']; const p = String(ym).split('-'); return (m[Number(p[1])-1]||p[1]) + ' ' + (Number(p[0])+543); }",
+        "function formatThaiDayMonthYear_(ym, d) { return d + ' ' + formatThaiMonthYear_(ym); }",
+        "function getSlotLabelThai_(s, cfg) { if (s==='MORNING') return '🌅 รอบเช้า ('+pad2_(clampHour_(cfg.primaryHour,DEFAULT_PRIMARY_HOUR))+':00 น.)'; if (s==='EVENING') return '⏰ เตือนซ้ำรอบเย็น ('+pad2_(clampHour_(cfg.repeatHour,DEFAULT_REPEAT_HOUR))+':00 น.)'; if (s==='SIMULATION') return '🧪 ทดสอบจำลอง'; return '📨 ส่งทันที'; }",
+        "function colToLetter_(c) { let l=''; while (c>0) { const t=(c-1)%26; l=String.fromCharCode(t+65)+l; c=(c-t-1)/26; } return l; }",
+        'function showUiAlert_(m) { try { SpreadsheetApp.getUi().alert(m); } catch (e) { Logger.log(m); } }',
+        'function jsonOutput_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }'
+      ].join('\n');
+    }
+
+    async function copyAppsScriptCode() {
+      const text = document.getElementById('gasCodePreview').value;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('📋 คัดลอกโค้ด Google Apps Script เรียบร้อยแล้ว!', 'success');
+      } catch (e) {
+        const el = document.getElementById('gasCodePreview');
+        el.select();
+        document.execCommand('copy');
+        showToast('📋 คัดลอกโค้ดแล้ว', 'success');
+      }
+    }
+
+    function downloadAppsScriptCode() {
+      const text = document.getElementById('gasCodePreview').value;
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Code.gs';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('⬇️ ดาวน์โหลดไฟล์ Code.gs เรียบร้อย', 'success');
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `My_Expense_Planner_backup_${appState.currentMonth}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('⬇️ ส่งออกไฟล์สำรองข้อมูลเรียบร้อย', 'success');
+    }
+
+    function resetToDefaultSheetSnapshot() {
+      if (!confirm('รีเซ็ตข้อมูลในหน้าเว็บกลับไปเป็นข้อมูลล่าสุดจาก My_Expense_Planner?')) return;
+      appState = cloneObj(DEFAULT_STATE);
+      saveLocalState();
+      renderAll();
+      showToast('↺ รีเซ็ตข้อมูลกลับเป็นค่าล่าสุดจากชีตแล้ว', 'info');
+    }
+
+    // ==================== UTILITIES ====================
+    function getAllMonths() {
+      const set = new Set([appState.currentMonth]);
+      Object.keys(appState.doneByMonth || {}).forEach(k => set.add(k));
+      Object.keys(appState.actualByMonth || {}).forEach(k => set.add(k));
+      return Array.from(set).sort();
+    }
+
+    function getUniqueNotifyDays() {
+      const set = new Set();
+      appState.items.forEach(it => {
+        if (it.notifyEnabled !== false && Number(it.notifyDay) > 0) set.add(Number(it.notifyDay));
+      });
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function computeMonthStats(ym) {
+      const doneMap = appState.doneByMonth[ym] || {};
+      const actualMap = appState.actualByMonth[ym] || {};
+      let budgetSum = 0, dueSum = 0, paidSum = 0, paidCount = 0;
+      appState.items.forEach(it => {
+        const k = String(it.id);
+        const amt = getItemAmount(it, actualMap[k]);
+        budgetSum += Number(it.budget || 0);
+        dueSum += amt;
+        if (doneMap[k]) {
+          paidCount++;
+          paidSum += amt;
+        }
+      });
+      const totalCount = appState.items.length;
+      const unpaidSum = dueSum - paidSum;
+      const unpaidCount = totalCount - paidCount;
+      const pct = dueSum > 0 ? (paidSum / dueSum) * 100 : 0;
+      return { budgetSum, dueSum, paidSum, unpaidSum, paidCount, unpaidCount, totalCount, pct };
+    }
+
+    function computeNextReminderInfo() {
+      const days = getUniqueNotifyDays();
+      if (days.length === 0) return null;
+      const now = new Date();
+      const today = now.getDate();
+      const daysInCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+
+      let best = null;
+      days.forEach(day => {
+        let diff;
+        if (day >= today) {
+          diff = day - today;
+        } else {
+          diff = (daysInCurrentMonth - today) + day;
+        }
+        if (!best || diff < best.daysUntil) {
+          best = { day, daysUntil: diff };
+        }
+      });
+
+      const ym = appState.currentMonth;
+      const doneMap = appState.doneByMonth[ym] || {};
+      const actualMap = appState.actualByMonth[ym] || {};
+      const itemsForDay = appState.items.filter(it => it.notifyEnabled !== false && Number(it.notifyDay) === best.day);
+      const unpaid = itemsForDay.filter(it => !doneMap[String(it.id)]);
+      best.unpaidCount = unpaid.length;
+      best.unpaidSum = unpaid.reduce((s, it) => s + getItemAmount(it, actualMap[String(it.id)]), 0);
+      return best;
+    }
+
+    function getItemAmount(item, actualVal) {
+      if (actualVal !== undefined && actualVal !== null && actualVal !== '' && !isNaN(Number(actualVal))) {
+        return Number(actualVal);
+      }
+      return Number(item.budget || 0);
+    }
+
+    function parseDayFromText(str) {
+      const m = String(str || '').match(/(\d{1,2})/);
+      return m ? Number(m[1]) : 0;
+    }
+
+    function formatThaiMonthYear(ym) {
+      const th = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const [y, m] = String(ym).split('-').map(Number);
+      return `${th[(m || 1) - 1] || m} ${(y || 2026) + 543}`;
+    }
+
+    function formatMoney(n) {
+      return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function pad2(n) {
+      return (Number(n) < 10 ? '0' : '') + Number(n);
+    }
+
+    function cloneObj(o) {
+      return JSON.parse(JSON.stringify(o));
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJsSingle(s) {
+      return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      uiConfig.theme = next;
+      saveLocalUiConfig();
+      applyTheme(next);
+    }
+
+    function applyTheme(mode) {
+      document.documentElement.classList.toggle('dark', mode === 'dark');
+      const btn = document.getElementById('btnTheme');
+      if (btn) btn.textContent = mode === 'dark' ? '☀️' : '🌙';
+    }
+
+    function showToast(message, type) {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : (type === 'success' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-white');
+      el.className = `toast-enter ${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium`;
+      el.textContent = message;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+  </script>
+</body>
+</html>
