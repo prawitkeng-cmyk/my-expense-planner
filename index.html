@@ -2,8 +2,18 @@
 <html lang="th" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>My Expense Planner — จัดการรายจ่ายประจำเดือน & แจ้งเตือน LINE OA</title>
+  <meta name="description" content="จัดการรายจ่ายประจำเดือน เช็คบิล ซิงก์ Google Sheets และแจ้งเตือน LINE OA อัตโนมัติ" />
+  <meta name="theme-color" content="#059669" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Expense Plan" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -179,6 +189,14 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
           <span class="hidden sm:inline">ซิงก์ชีต</span>
+        </button>
+
+        <button type="button" onclick="handlePwaInstallClick()" id="btnInstallPwa" title="ติดตั้งแอปลงหน้าจอโฮม"
+          class="surface border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:opacity-90 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span class="hidden sm:inline">ติดตั้งแอป</span>
         </button>
 
         <button type="button" onclick="openSettingsModal()" id="btnOpenSettings"
@@ -687,6 +705,48 @@
             <button type="button" onclick="resetToDefaultSheetSnapshot()" class="surface border px-3 py-1.5 rounded-xl font-medium text-amber-600 cursor-pointer">↺ รีเซ็ตเป็นข้อมูลล่าสุดจากชีต</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PWA INSTALL GUIDE MODAL ==================== -->
+  <div id="pwaInstallModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closePwaInstallModal()" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+    <div class="relative surface border rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <img src="./icons/icon-192.png" alt="My Expense Planner" class="w-9 h-9 rounded-xl shadow-sm" />
+          <div>
+            <h3 class="text-base font-bold leading-tight">ติดตั้ง My Expense Planner</h3>
+            <p class="text-[11px] text-muted">เปิดใช้งานแบบเต็มหน้าจอเหมือนแอปจริง</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePwaInstallModal()" class="text-muted hover:text-rose-500 text-lg cursor-pointer">✕</button>
+      </div>
+
+      <div id="pwaInstallGuideBody" class="space-y-3 text-xs sm:text-sm">
+        <div class="surface-subtle border rounded-xl p-3 space-y-1.5">
+          <p class="font-semibold">📱 iPhone / iPad (Safari)</p>
+          <ol class="list-decimal list-inside space-y-1 text-muted text-xs">
+            <li>แตะปุ่ม <strong>แชร์ (Share)</strong> ที่แถบด้านล่างของ Safari</li>
+            <li>เลื่อนลงแล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></li>
+            <li>กด <strong>เพิ่ม (Add)</strong> เพื่อสร้างไอคอนแอปบนหน้าจอ</li>
+          </ol>
+        </div>
+
+        <div class="surface-subtle border rounded-xl p-3 space-y-1.5">
+          <p class="font-semibold">🤖 Android / คอมพิวเตอร์ (Chrome / Edge)</p>
+          <ol class="list-decimal list-inside space-y-1 text-muted text-xs">
+            <li>กดปุ่มเมนู <strong>⋮</strong> (มุมขวาบน) หรือไอคอนติดตั้งที่ช่อง URL</li>
+            <li>เลือก <strong>ติดตั้งแอป (Install app)</strong> หรือ <strong>เพิ่มลงหน้าจอหลัก</strong></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closePwaInstallModal()" class="accent-bg px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer">
+          เข้าใจแล้ว
+        </button>
       </div>
     </div>
   </div>
@@ -2201,6 +2261,8 @@
       document.documentElement.classList.toggle('dark', mode === 'dark');
       const btn = document.getElementById('btnTheme');
       if (btn) btn.textContent = mode === 'dark' ? '☀️' : '🌙';
+      const metaTheme = document.getElementById('metaThemeColor');
+      if (metaTheme) metaTheme.setAttribute('content', mode === 'dark' ? '#0b1120' : '#059669');
     }
 
     function showToast(message, type) {
@@ -2217,6 +2279,89 @@
         el.style.transition = 'opacity 0.25s ease';
         setTimeout(() => el.remove(), 260);
       }, 3600);
+    }
+
+    // ==================== PWA INSTALL & SERVICE WORKER ====================
+    let deferredInstallPrompt = null;
+
+    function isRunningStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function updateInstallButtonVisibility() {
+      const btn = document.getElementById('btnInstallPwa');
+      if (!btn) return;
+      if (isRunningStandalone()) {
+        btn.classList.add('hidden');
+      } else {
+        btn.classList.remove('hidden');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtonVisibility();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('btnInstallPwa');
+      if (btn) btn.classList.add('hidden');
+      closePwaInstallModal();
+      showToast('ติดตั้งแอป My Expense Planner เรียบร้อยแล้ว 🎉', 'success');
+    });
+
+    async function handlePwaInstallClick() {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (outcome === 'accepted') {
+            showToast('กำลังติดตั้งแอปลงอุปกรณ์ของคุณ...', 'success');
+          }
+        } catch (err) {
+          console.warn('PWA install prompt error:', err);
+          openPwaInstallModal();
+        }
+        return;
+      }
+      openPwaInstallModal();
+    }
+
+    function openPwaInstallModal() {
+      const modal = document.getElementById('pwaInstallModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePwaInstallModal() {
+      const modal = document.getElementById('pwaInstallModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    updateInstallButtonVisibility();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+          .then((reg) => {
+            reg.addEventListener('updatefound', () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  showToast('อัปเดตเวอร์ชันใหม่พร้อมใช้งานแล้ว รีเฟรชเพื่อใช้งานล่าสุด', 'success');
+                }
+              });
+            });
+          })
+          .catch((err) => console.warn('Service Worker registration failed:', err));
+      });
     }
   </script>
 </body>
